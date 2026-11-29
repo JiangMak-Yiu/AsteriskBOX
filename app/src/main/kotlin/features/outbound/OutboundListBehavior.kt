@@ -21,6 +21,9 @@ internal const val OutboundGridSpacingDp = 8
 internal const val OutboundCardHeightDp = 76
 internal const val OutboundUltraCompactCardHeightDp = 56
 
+// 单列卡片占满宽度，一行标题就够，不需要双列那样的两行高度。
+internal const val OutboundSingleColumnCardHeightDp = 60
+
 internal data class OutboundCardMenuIconOffsetDp(
     val x: Int,
     val y: Int,

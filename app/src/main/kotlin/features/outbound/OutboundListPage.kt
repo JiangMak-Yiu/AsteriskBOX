@@ -1051,6 +1051,7 @@ private fun OutboundPage(
                     animateItemModifier = Modifier.animateItem(),
                 ) { isDragging ->
                     OutboundCard(
+                        singleColumn = columns == 1,
                         onInteractionCountChange = onInteractionCountChange,
                         item = item,
                         ultraCompact = ultraCompact,
@@ -1080,6 +1081,7 @@ private fun OutboundPage(
 private fun OutboundCard(
     item: OutboundListItem,
     ultraCompact: Boolean,
+    singleColumn: Boolean = false,
     pingState: OutboundPingRuntimeState,
     isDragging: Boolean,
     onEdit: () -> Unit,
@@ -1109,7 +1111,13 @@ private fun OutboundCard(
         onClick = onEdit,
         modifier = modifier
             .fillMaxWidth()
-            .height(if (ultraCompact) OutboundUltraCompactCardHeight else OutboundCardHeight)
+            .height(
+                when {
+                    ultraCompact -> OutboundUltraCompactCardHeight
+                    singleColumn -> OutboundSingleColumnCardHeight
+                    else -> OutboundCardHeight
+                }
+            )
             .draggedCardLift(
                 lift,
                 cornerRadius = if (ultraCompact) AsteriskShapeTokens.ExtraSmallContainerRadius
@@ -1136,7 +1144,7 @@ private fun OutboundCard(
                             lineHeight = 15.sp,
                         ),
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = if (ultraCompact) 1 else 2,
+                        maxLines = if (ultraCompact || singleColumn) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1154,7 +1162,7 @@ private fun OutboundCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (ultraCompact) 18.dp else 24.dp)
+                    .height(if (ultraCompact) 18.dp else if (singleColumn) 20.dp else 24.dp)
                     .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1642,6 +1650,7 @@ private val OutboundOptionsMenuWidth = 224.dp
 private val OutboundCardMenuWidth = 224.dp
 private val OutboundGridSpacing = OutboundGridSpacingDp.dp
 private val OutboundCardHeight = OutboundCardHeightDp.dp
+private val OutboundSingleColumnCardHeight = OutboundSingleColumnCardHeightDp.dp
 private val OutboundUltraCompactCardHeight = OutboundUltraCompactCardHeightDp.dp
 private val OutboundCardPadding =
     PaddingValues(start = 10.dp, top = 10.dp, end = 10.dp, bottom = 8.dp)
