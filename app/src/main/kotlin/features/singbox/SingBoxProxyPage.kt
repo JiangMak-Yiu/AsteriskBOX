@@ -663,7 +663,7 @@ fun SingBoxProxyPage(
                                             selected = isSingBoxProxyNodeCurrent(group, node.name, pendingSelections),
                                             selectionEnabled = selectionBehavior.cardEnabled,
                                             delayTestEnabled = runtimeAvailable,
-                                            compact = columns > 1,
+                                            compact = true,
                                             ultraCompact = proxyLayout == SingBoxProxyLayoutUltraCompact,
                                             delayStatus = resolveSingBoxProxyDelayStatus(
                                                 nodeName = node.name,
@@ -796,7 +796,7 @@ fun SingBoxProxyPage(
                                             ),
                                             selectionEnabled = selectionBehavior.cardEnabled,
                                             delayTestEnabled = runtimeAvailable,
-                                            compact = columns > 1,
+                                            compact = true,
                                             ultraCompact = proxyLayout == SingBoxProxyLayoutUltraCompact,
                                             delayStatus = resolveSingBoxProxyDelayStatus(
                                                 nodeName = node.name,
@@ -1443,11 +1443,7 @@ private fun SingBoxProxyNodeCard(
     }
     val cardModifier = modifier
         .height(
-            when {
-                ultraCompact -> SingBoxProxyNodeUltraCompactCardHeight
-                compact -> SingBoxProxyNodeCompactCardHeight
-                else -> SingBoxProxyNodeCardHeight
-            }
+            if (ultraCompact) SingBoxProxyNodeUltraCompactCardHeight else SingBoxProxyNodeCompactCardHeight
         )
         .semantics { this.selected = selected }
     AsteriskSelectionCard(
@@ -1705,9 +1701,7 @@ private fun delayColor(
     }
 }
 
-private val SingBoxProxyNodeCardHeight = 96.dp
-
-// Compact (multi-column) cards fit a two-line title, a 2dp gap and the 24dp protocol/delay line.
+// Cards fit a two-line title, a 2dp gap and the 24dp protocol/delay line.
 private val SingBoxProxyNodeCompactCardHeight = 76.dp
 private val SingBoxProxyNodeUltraCompactCardHeight = 52.dp
 private val SingBoxProxyNodeCardTopPadding = 10.dp
