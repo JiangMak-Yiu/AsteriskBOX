@@ -5,6 +5,7 @@ package app
 
 import app.modes.ColorModeSystem
 import app.modes.AppIconDefault
+import app.modes.AppIconText
 import app.modes.LanguageModeSystem
 import app.modes.MainSwitchLocationNavigationBar
 import app.modes.NavigationBarStyleClassic
@@ -55,7 +56,7 @@ data class AppState(
     val hideRecentTasks: Boolean = false,
     val allowScreenshots: Boolean = true,
     val hideLauncherIcon: Boolean = false,
-    val appIcon: Int = AppIconDefault,
+    val appIcon: Int = AppIconText,
     val autoHideNavigationBar: Boolean = false,
     val navigationBarStyle: Int = NavigationBarStyleClassic,
     val mainSwitchLocation: Int = MainSwitchLocationNavigationBar,
