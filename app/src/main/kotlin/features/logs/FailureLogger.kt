@@ -32,11 +32,17 @@ internal data class FailureLogContext(
     }
 }
 
+internal enum class Severity { Debug, Error }
+
 internal fun reportFailure(
     context: FailureLogContext,
     error: Throwable? = null,
+    severity: Severity = Severity.Error,
     logger: (tag: String, message: String, error: Throwable?) -> Unit =
-        { tag, message, cause -> AndroidAppLogger.error(tag, message, cause) },
+        { tag, message, cause ->
+            if (severity == Severity.Debug) AndroidAppLogger.debug(tag, message, cause)
+            else AndroidAppLogger.error(tag, message, cause)
+        },
 ) {
     logger(
         context.logTag,

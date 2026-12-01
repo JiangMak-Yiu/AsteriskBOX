@@ -43,9 +43,12 @@ internal suspend fun deliverErrorFeedback(
     reportFailure: (FailureLogContext, Throwable) -> Unit,
     showMessage: suspend (String) -> Unit,
 ) {
-    reportFailure(failureContext, error)
+    reportFailure(failureContext, error, severity = if (error is SingBoxDelayTestInterruption) Severity.Debug else Severity.Error)
     showMessage(error.tipMessage(fallbackMessage))
 }
+
+/** Delay tests interrupted by an expected service restart/session swap are logged at DEBUG, not ERROR. */
+internal class SingBoxDelayTestInterruption(message: String) : IllegalStateException(message)
 
 private fun Throwable.tipMessage(fallbackMessage: String? = null): String {
     return fallbackMessage.orEmpty().ifBlank {

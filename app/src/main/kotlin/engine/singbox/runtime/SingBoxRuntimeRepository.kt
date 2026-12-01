@@ -24,6 +24,7 @@ import engine.vpn.VpnSingBoxConfigFactory
 import features.settings.DefaultConnectionTestUrl
 import features.settings.isValidConnectionTestUrl
 import features.logs.AndroidAppLogger
+import features.logs.SingBoxDelayTestInterruption
 import features.resources.runtime.singBoxResourceFilesDir
 import features.resources.runtime.singBoxResourceFilePaths
 import features.resources.runtime.skipsBundledCoreConfigCheck
@@ -643,7 +644,7 @@ internal class SingBoxRuntimeRepository(
         try {
             val active = requireActiveSession(appState)
             val runGeneration = synchronized(sessionLock) {
-                check(session === active) { "sing-box API session changed during delay test" }
+                check(session === active) { SingBoxDelayTestInterruption("sing-box API session changed during delay test") }
                 generation
             }
             val before = state.value
@@ -652,7 +653,7 @@ internal class SingBoxRuntimeRepository(
             val targetsByLeaf = plan.targetNames.groupBy { name -> plan.selectedLeaves[name] ?: name }
             check(updateDelayTestIfGenerationCurrent(runGeneration) { current ->
                 current.startingDelayTest(target, singleNode, baselineTimes, plan.targetNames, plan.leafTargetNames.size)
-            }) { "sing-box API session changed during delay test" }
+            }) { SingBoxDelayTestInterruption("sing-box API session changed during delay test") }
             try {
                 val results = runSingBoxDelayBatch(
                     targets = plan.leafTargetNames,
@@ -689,7 +690,7 @@ internal class SingBoxRuntimeRepository(
                 val result = plan.finish(delays)
                 check(updateDelayTestIfGenerationCurrent(runGeneration) { current ->
                     current.clearingDelayTest(target, singleNode)
-                }) { "sing-box API session changed during delay test" }
+                }) { SingBoxDelayTestInterruption("sing-box API session changed during delay test") }
                 check(result.delays.isNotEmpty()) { "Failed to complete sing-box delay test commands" }
                 result
             } finally {
@@ -732,7 +733,7 @@ internal class SingBoxRuntimeRepository(
             // measurement belongs to this second; cold nodes need no artificial startup delay.
             delay(singBoxDelayTimestampWaitMillis(baselines.getValue(leafName), System.currentTimeMillis()).milliseconds)
             synchronized(sessionLock) {
-                check(generation == runGeneration && session === active) { "sing-box API session changed during delay test" }
+                check(generation == runGeneration && session === active) { SingBoxDelayTestInterruption("sing-box API session changed during delay test") }
             }
             currentCoroutineContext().ensureActive()
             // Once submitted, drain the matching history even if its last waiter leaves.

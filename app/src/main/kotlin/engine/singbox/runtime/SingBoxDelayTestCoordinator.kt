@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
+import features.logs.SingBoxDelayTestInterruption
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -241,7 +242,7 @@ internal suspend fun awaitSingBoxDelayTestSnapshot(
     val completed = withTimeoutOrNull(hardTimeoutMillis.milliseconds) {
         runtimeStates
             .map { runtime ->
-                check(runtime.running) { "sing-box API disconnected during delay test" }
+                check(runtime.running) { SingBoxDelayTestInterruption("sing-box API disconnected during delay test") }
                 latestProxies = runtime.proxies
                 observedFreshDelays = observedFreshDelays +
                     plan.freshDelays(runtime.proxies, baselineTimes)
