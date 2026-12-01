@@ -34,6 +34,9 @@ internal data class FailureLogContext(
 
 internal enum class Severity { Debug, Error }
 
+/** Delay tests interrupted by an expected service restart/session swap are logged at DEBUG, not ERROR. */
+internal class SingBoxDelayTestInterruption(message: String) : IllegalStateException(message)
+
 internal fun reportFailure(
     context: FailureLogContext,
     error: Throwable? = null,
