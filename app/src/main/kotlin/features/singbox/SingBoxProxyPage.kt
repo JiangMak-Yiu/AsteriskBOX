@@ -717,6 +717,7 @@ fun SingBoxProxyPage(
                         val pageGridState = rememberLazyGridState()
                         val isCurrentPage = groupPagerState.currentPage == page
                         var handledLocateRequest by remember { mutableIntStateOf(locateRequestTrigger) }
+                        val singleColumn = columns == 1
 
                         LaunchedEffect(locateRequestTrigger) {
                             if (handledLocateRequest == locateRequestTrigger) return@LaunchedEffect
