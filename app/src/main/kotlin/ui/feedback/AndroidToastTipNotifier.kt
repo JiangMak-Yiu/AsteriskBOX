@@ -7,6 +7,7 @@ import android.content.Context
 import android.widget.Toast
 import features.logs.FailureLogContext
 import features.logs.GenericUserActionFailureContext
+import features.logs.Severity
 import features.logs.reportFailure
 import features.logs.SingBoxDelayTestInterruption
 import kotlinx.coroutines.Dispatchers
