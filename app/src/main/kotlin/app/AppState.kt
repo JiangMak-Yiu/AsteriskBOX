@@ -9,6 +9,7 @@ import app.modes.MainSwitchLocationNavigationBar
 import app.modes.NavigationBarStyleClassic
 import app.modes.NetworkActivityStyleDotted
 import app.modes.OutboundListLayoutAuto
+import app.modes.OutboundListLayoutUltraCompact
 import app.modes.OutboundListSortDefault
 import app.modes.ProxyAppListModeGlobal
 import app.modes.isRootRunMode
@@ -17,6 +18,7 @@ import app.modes.RunModeVpnService
 import app.modes.SingBoxModeRule
 import app.modes.SingBoxProxyGroupLayoutTabs
 import app.modes.SingBoxProxyLayoutAuto
+import app.modes.SingBoxProxyLayoutUltraCompact
 import app.modes.SingBoxProxySortDefault
 import engine.singbox.DefaultSingBoxControlPort
 import engine.singbox.DefaultEbpfLocalDataPlane
