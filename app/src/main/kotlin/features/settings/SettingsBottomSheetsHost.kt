@@ -434,6 +434,7 @@ internal fun SettingsBottomSheetsHost(
         networkActivityStyle = appState.networkActivityStyle,
         navigationBarStyle = appState.navigationBarStyle,
         mainSwitchLocation = appState.mainSwitchLocation,
+        appIcon = appState.appIcon,
         autoHideNavigationBar = appState.autoHideNavigationBar,
         uiScalePercent = appState.uiScalePercent,
         onColorModeChange = { index ->
@@ -453,6 +454,9 @@ internal fun SettingsBottomSheetsHost(
         },
         onMainSwitchLocationChange = { location ->
             updateAppState { state -> state.copy(mainSwitchLocation = location) }
+        },
+        onAppIconChange = { icon ->
+            updateAppState { state -> state.copy(appIcon = icon) }
         },
         onAutoHideNavigationBarChange = { enabled ->
             updateAppState { state -> state.copy(autoHideNavigationBar = enabled) }

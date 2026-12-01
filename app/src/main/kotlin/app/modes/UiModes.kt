@@ -43,3 +43,22 @@ fun normalizeMainSwitchLocation(value: Int): Int = when (value) {
     else -> MainSwitchLocationNavigationBar
 }
 
+const val AppIconDefault = 0
+const val AppIconBlackWhite = 1
+const val AppIconCyberpunk = 2
+const val AppIconDark = 3
+const val AppIconDruid = 4
+const val AppIconHalloween = 5
+const val AppIconHeavens = 6
+const val AppIconLight = 7
+const val AppIconMidnight = 8
+const val AppIconNekobox = 9
+const val AppIconOldNekoboxPlus = 10
+const val AppIconPink = 11
+const val AppIconRed = 12
+const val AppIconRussian = 13
+const val AppIconText = 14
+
+/** Unknown stored values (older build, resource removed) fall back to the default icon. */
+fun normalizeAppIcon(value: Int): Int = if (value in AppIconDefault..AppIconText) value else AppIconDefault
+

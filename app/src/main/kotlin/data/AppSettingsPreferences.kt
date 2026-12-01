@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.AppState
 import app.modes.normalizeNetworkActivityStyle
+import app.modes.normalizeAppIcon
 import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
 import features.settings.withNormalizedConnectionTestSettings
@@ -64,6 +65,7 @@ internal class AppSettingsPreferences(
             hideRecentTasks = preferences.getBoolean(KeyHideRecentTasks, defaults.hideRecentTasks),
             allowScreenshots = preferences.getBoolean(KeyAllowScreenshots, defaults.allowScreenshots),
             hideLauncherIcon = preferences.getBoolean(KeyHideLauncherIcon, defaults.hideLauncherIcon),
+            appIcon = normalizeAppIcon(preferences.getInt(KeyAppIcon, defaults.appIcon)),
             autoHideNavigationBar = preferences.getBoolean(
                 KeyAutoHideNavigationBar,
                 defaults.autoHideNavigationBar,
@@ -471,6 +473,7 @@ internal const val KeyUiScalePercent = "ui_scale_percent"
 internal const val KeyHideRecentTasks = "hide_recent_tasks"
 internal const val KeyAllowScreenshots = "allow_screenshots"
 internal const val KeyHideLauncherIcon = "hide_launcher_icon"
+internal const val KeyAppIcon = "app_icon"
 internal const val KeyAutoHideNavigationBar = "auto_hide_navigation_bar"
 internal const val KeyNavigationBarStyle = "navigation_bar_style"
 internal const val KeyMainSwitchLocation = "main_switch_location"

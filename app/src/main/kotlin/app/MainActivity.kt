@@ -40,6 +40,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import system.AndroidDocumentLauncher
 import system.AndroidLauncherIcon
+import system.LauncherIconSwitcher
 import system.setRecentTasksHidden
 import ui.feedback.AndroidToastTipNotifier
 
@@ -242,8 +243,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun observeLauncherIconVisibility() {
-        applyAppStateWhileStarted(AppState::hideLauncherIcon) { hidden ->
+        applyAppStateWhileStarted({ listOf(it.hideLauncherIcon, it.appIcon) }) { (hidden, icon) ->
             AndroidLauncherIcon.setHidden(applicationContext, hidden)
+            LauncherIconSwitcher.apply(applicationContext, icon)
         }
     }
 

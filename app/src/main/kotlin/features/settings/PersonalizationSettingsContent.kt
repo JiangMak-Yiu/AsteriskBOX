@@ -3,6 +3,7 @@
 
 package features.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,6 +70,7 @@ internal fun PersonalizationSettingsContent(
     networkActivityStyle: Int,
     navigationBarStyle: Int,
     mainSwitchLocation: Int,
+    appIcon: Int,
     autoHideNavigationBar: Boolean,
     uiScalePercent: Int,
     onColorModeChange: (Int) -> Unit,
@@ -74,6 +78,7 @@ internal fun PersonalizationSettingsContent(
     onNetworkActivityStyleChange: (Int) -> Unit,
     onNavigationBarStyleChange: (Int) -> Unit,
     onMainSwitchLocationChange: (Int) -> Unit,
+    onAppIconChange: (Int) -> Unit,
     onAutoHideNavigationBarChange: (Boolean) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
 ) {
@@ -120,6 +125,10 @@ internal fun PersonalizationSettingsContent(
         selectedIndex = mainSwitchLocation,
         onSelectedIndexChange = onMainSwitchLocationChange,
     )
+    AppIconPicker(
+        selectedIndex = appIcon,
+        onSelectedIndexChange = onAppIconChange,
+    )
     SwitchPreference(
         title = stringResource(R.string.settings_auto_hide_navigation_bar),
         summary = stringResource(R.string.settings_auto_hide_navigation_bar_summary),
@@ -157,6 +166,87 @@ private fun UiScaleSlider(percent: Int, onChange: (Int) -> Unit) {
             steps = 9,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** 应用图标选择:横向滚动的缩略图行,选中带描边圈;切换即时生效(启停 launcher alias)。 */
+@Composable
+private fun AppIconPicker(
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+) {
+    val icons = remember {
+        listOf(
+            R.drawable.ic_launcher_default,
+            R.drawable.ic_launcher_black_white,
+            R.drawable.ic_launcher_cyberpunk,
+            R.drawable.ic_launcher_dark,
+            R.drawable.ic_launcher_druid,
+            R.drawable.ic_launcher_halloween,
+            R.drawable.ic_launcher_heavens,
+            R.drawable.ic_launcher_light,
+            R.drawable.ic_launcher_midnight,
+            R.drawable.ic_launcher_nekobox,
+            R.drawable.ic_launcher_old_nekobox_plus,
+            R.drawable.ic_launcher_pink,
+            R.drawable.ic_launcher_red,
+            R.drawable.ic_launcher_russian,
+            R.drawable.ic_launcher_text,
+        )
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(
+            text = stringResource(R.string.settings_app_icon),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        val safeIndex = if (selectedIndex in icons.indices) selectedIndex else 0
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icons.forEachIndexed { index, res ->
+                val isSelected = safeIndex == index
+                val interactionSource = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = androidx.compose.ui.semantics.Role.RadioButton,
+                            onClickLabel = stringResource(R.string.settings_app_icon),
+                        ) {
+                            onSelectedIndexChange(index)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painter = painterResource(res),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.border(
+                                        width = 2.dp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = CircleShape,
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    )
+                }
+            }
+        }
     }
 }
 

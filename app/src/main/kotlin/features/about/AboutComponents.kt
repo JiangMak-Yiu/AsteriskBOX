@@ -17,6 +17,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -29,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.ProjectInfo
 import app.R
+import system.LauncherIconSwitcher
 import ui.components.AsteriskListRow
 import ui.components.AsteriskSection
 import ui.theme.AsteriskShapeTokens
@@ -72,6 +75,26 @@ internal fun AboutIdentityHeader(
 private fun AboutAppIcon(
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val iconRes = remember {
+        when (LauncherIconSwitcher.resolveCurrent(context)) {
+            app.modes.AppIconBlackWhite -> R.drawable.ic_launcher_black_white
+            app.modes.AppIconCyberpunk -> R.drawable.ic_launcher_cyberpunk
+            app.modes.AppIconDark -> R.drawable.ic_launcher_dark
+            app.modes.AppIconDruid -> R.drawable.ic_launcher_druid
+            app.modes.AppIconHalloween -> R.drawable.ic_launcher_halloween
+            app.modes.AppIconHeavens -> R.drawable.ic_launcher_heavens
+            app.modes.AppIconLight -> R.drawable.ic_launcher_light
+            app.modes.AppIconMidnight -> R.drawable.ic_launcher_midnight
+            app.modes.AppIconNekobox -> R.drawable.ic_launcher_nekobox
+            app.modes.AppIconOldNekoboxPlus -> R.drawable.ic_launcher_old_nekobox_plus
+            app.modes.AppIconPink -> R.drawable.ic_launcher_pink
+            app.modes.AppIconRed -> R.drawable.ic_launcher_red
+            app.modes.AppIconRussian -> R.drawable.ic_launcher_russian
+            app.modes.AppIconText -> R.drawable.ic_launcher_text
+            else -> R.drawable.ic_launcher_default
+        }
+    }
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -82,7 +105,7 @@ private fun AboutAppIcon(
             color = colorResource(R.color.ic_launcher_background),
         ) {
             Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
+                painter = painterResource(iconRes),
                 contentDescription = ProjectInfo.PROJECT_NAME,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().scale(AboutIconForegroundScale),
