@@ -243,7 +243,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun observeLauncherIconVisibility() {
-        applyAppStateWhileStarted({ listOf(it.hideLauncherIcon, it.appIcon) }) { (hidden, icon) ->
+        applyAppStateWhileStarted({ it.hideLauncherIcon to it.appIcon }) { (hidden, icon) ->
             AndroidLauncherIcon.setHidden(applicationContext, hidden)
             LauncherIconSwitcher.apply(applicationContext, icon)
         }
