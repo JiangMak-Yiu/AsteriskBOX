@@ -1120,11 +1120,18 @@ private fun OutboundCard(
             )
             .draggedCardLift(
                 lift,
-                cornerRadius = if (ultraCompact) AsteriskShapeTokens.ExtraSmallContainerRadius
-                else AsteriskShapeTokens.PageCardRadius,
+                cornerRadius = when {
+                    ultraCompact -> AsteriskShapeTokens.ExtraSmallContainerRadius
+                    singleColumn -> AsteriskShapeTokens.ExtraSmallContainerRadius
+                    else -> AsteriskShapeTokens.PageCardRadius
+                },
             ),
         containerColor = containerColor,
-        shape = if (ultraCompact) AsteriskShapeTokens.ExtraSmallContainer else null,
+        shape = when {
+            ultraCompact -> AsteriskShapeTokens.ExtraSmallContainer
+            singleColumn -> AsteriskShapeTokens.ExtraSmallContainer
+            else -> null
+        },
     ) {
         Column(
             modifier = Modifier

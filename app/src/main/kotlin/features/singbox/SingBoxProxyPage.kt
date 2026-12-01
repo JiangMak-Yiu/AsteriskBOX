@@ -591,6 +591,7 @@ fun SingBoxProxyPage(
                                 val expanded = isExpanded(group)
                                 val currentName = pendingSelections[group.name] ?: group.now
                                 val displayNames = groupNodeDisplayNames(group)
+                                val singleColumn = columns == 1
                                 item(
                                     key = "group:${group.name}",
                                     contentType = "group",
@@ -664,6 +665,7 @@ fun SingBoxProxyPage(
                                             selectionEnabled = selectionBehavior.cardEnabled,
                                             delayTestEnabled = runtimeAvailable,
                                             compact = true,
+                                            singleColumn = singleColumn,
                                             ultraCompact = proxyLayout == SingBoxProxyLayoutUltraCompact,
                                             delayStatus = resolveSingBoxProxyDelayStatus(
                                                 nodeName = node.name,
@@ -797,6 +799,7 @@ fun SingBoxProxyPage(
                                             selectionEnabled = selectionBehavior.cardEnabled,
                                             delayTestEnabled = runtimeAvailable,
                                             compact = true,
+                                            singleColumn = singleColumn,
                                             ultraCompact = proxyLayout == SingBoxProxyLayoutUltraCompact,
                                             delayStatus = resolveSingBoxProxyDelayStatus(
                                                 nodeName = node.name,
@@ -1374,6 +1377,7 @@ private fun SingBoxProxyNodeCard(
     selectionEnabled: Boolean,
     delayTestEnabled: Boolean,
     compact: Boolean,
+    singleColumn: Boolean = false,
     ultraCompact: Boolean,
     delayStatus: SingBoxProxyDelayStatus,
     testing: Boolean,
@@ -1385,7 +1389,13 @@ private fun SingBoxProxyNodeCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(if (ultraCompact) SingBoxProxyNodeUltraCompactCardPadding else SingBoxProxyNodeCardPadding),
+                .padding(
+                    when {
+                        ultraCompact -> SingBoxProxyNodeUltraCompactCardPadding
+                        singleColumn -> SingBoxProxyNodeSingleColumnCardPadding
+                        else -> SingBoxProxyNodeCardPadding
+                    }
+                ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             val titleStyle = if (compact) {
@@ -1407,7 +1417,7 @@ private fun SingBoxProxyNodeCard(
                     style = titleStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (ultraCompact) 1 else 2,
+                    maxLines = if (ultraCompact || singleColumn) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (selected) {
@@ -1443,7 +1453,11 @@ private fun SingBoxProxyNodeCard(
     }
     val cardModifier = modifier
         .height(
-            if (ultraCompact) SingBoxProxyNodeUltraCompactCardHeight else SingBoxProxyNodeCompactCardHeight
+            when {
+                ultraCompact -> SingBoxProxyNodeUltraCompactCardHeight
+                singleColumn -> SingBoxProxyNodeSingleColumnCardHeight
+                else -> SingBoxProxyNodeCompactCardHeight
+            }
         )
         .semantics { this.selected = selected }
     AsteriskSelectionCard(
@@ -1451,7 +1465,11 @@ private fun SingBoxProxyNodeCard(
         enabled = selectionEnabled,
         onClick = onSelect,
         modifier = cardModifier,
-        shape = if (ultraCompact) ui.theme.AsteriskShapeTokens.ExtraSmallContainer else null,
+        shape = when {
+            ultraCompact -> ui.theme.AsteriskShapeTokens.ExtraSmallContainer
+            singleColumn -> ui.theme.AsteriskShapeTokens.ExtraSmallContainer
+            else -> null
+        },
     ) {
         content()
     }
@@ -1703,6 +1721,9 @@ private fun delayColor(
 
 // Cards fit a two-line title, a 2dp gap and the 24dp protocol/delay line.
 private val SingBoxProxyNodeCompactCardHeight = 76.dp
+// Single-column cards span the full width: one title line, tighter padding,
+// and the small radius keep them visually in line with the ultra-compact grid.
+private val SingBoxProxyNodeSingleColumnCardHeight = 60.dp
 private val SingBoxProxyNodeUltraCompactCardHeight = 52.dp
 private val SingBoxProxyNodeCardTopPadding = 10.dp
 private val SingBoxProxyNodeCardHorizontalPadding = 10.dp
@@ -1711,6 +1732,12 @@ private val SingBoxProxyNodeCardPadding = PaddingValues(
     top = SingBoxProxyNodeCardTopPadding,
     end = SingBoxProxyNodeCardHorizontalPadding,
     bottom = 8.dp,
+)
+private val SingBoxProxyNodeSingleColumnCardPadding = PaddingValues(
+    start = 10.dp,
+    top = 8.dp,
+    end = 10.dp,
+    bottom = 6.dp,
 )
 private val SingBoxProxyNodeSelectedIconSize = 20.dp
 
