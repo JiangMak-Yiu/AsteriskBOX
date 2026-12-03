@@ -91,6 +91,9 @@ private val TlsCapableOutboundTypes =
 
 private val NaiveQuicCongestionControls = setOf("", "bbr", "bbr2", "cubic", "reno")
 
+/** Mihomo `ip-version` preference values that translate to plain sing-box dual-stack. */
+internal val SupportedMihomoIpPreferenceValues = setOf("dual", "ipv4-prefer", "ipv6-prefer")
+
 private val NaiveUrlQueryParameters = setOf(
     "security",
     "tls",
@@ -346,7 +349,7 @@ internal object MihomoYamlOutboundParser {
         if (realityOptions.bool("support-x25519mlkem768")) return null
         if (realityOptions.isNotEmpty() && realityOptions.stringOrEmpty("public-key").isBlank()) return null
         val ipVersion = stringOrEmpty("ip-version").lowercase()
-        if (ipVersion.isNotBlank() && ipVersion != "dual") return null
+        if (ipVersion.isNotBlank() && ipVersion !in SupportedMihomoIpPreferenceValues) return null
         if (stringOrEmpty("fingerprint").isNotBlank() && realityOptions.isNotEmpty()) return null
         if (type == "naive" && hasUnsupportedNaiveTlsOptions()) return null
         val certificate = stringOrEmpty("certificate")
