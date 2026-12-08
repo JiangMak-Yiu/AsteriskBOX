@@ -94,31 +94,17 @@ internal fun compilePluginOutbounds(
     val compiledOutbounds = buildJsonArray {
         outbounds.forEach { element ->
             val outbound = element as? JsonObject
-            val type = (outbound?.get("type") as? JsonPrimitive)?.contentOrNull
-            val requirement = type?.let { outboundType ->
-                PluginOutbounds.requirementFor(outboundType, pluginProtocols)
-            }
-            if (outbound != null && requirement == null && type == PluginOutbounds.vless.outboundType) {
-                // The built-in core serves vless: it must not see the Xray extension fields.
-                val features = outbound.xrayOnlyVlessFeatures()
-                when {
-                    features.isEmpty() -> add(outbound.withoutXrayVlessExtensions())
-                    // A check (import, editor) accepts the node, as it does a plugin node whose
-                    // plugin is missing; only a start needs the plugin.
-                    target == null -> add(
-                        buildJsonObject {
-                            put("type", "socks")
-                            put("tag", outbound.stringOrEmpty("tag"))
-                            put("server", PluginSocksHost)
-                            put("server_port", ValidationPort)
-                        },
-                    )
-                    else -> throw VlessXrayRequiredException(outbound.stringOrEmpty("tag"), features)
-                }
+            if (outbound == null) {
+                add(element)
                 return@forEach
             }
-            if (outbound == null || requirement == null) {
-                add(element)
+            val type = outbound.stringOrEmpty("type")
+            val requirement = PluginOutbounds.requirementFor(type, pluginProtocols) {
+                outbound.xrayOnlyVlessFeatures().isNotEmpty()
+            }
+            if (requirement == null) {
+                // The built-in core serves vless: it must not see the Xray extension fields.
+                add(if (type == PluginOutbounds.vless.outboundType) outbound.withoutXrayVlessExtensions() else outbound)
                 return@forEach
             }
             val tag = outbound.stringOrEmpty("tag")
@@ -395,7 +381,7 @@ private fun buildPluginOutboundPlan(
                 files = listOf(
                     PluginFile(
                         fileName,
-                        buildNaiveConfig(outbound, dialAddress, socksPort, useProtect),
+                        buildNaiveConfig(outbound, socksPort, mappingPort),
                     ),
                 ),
                 environment = emptyMap(),
@@ -545,14 +531,18 @@ private fun buildShadowQuicConfig(
     val minimumMtu = outbound.intOrNull("min_mtu") ?: 0
     val keepAlive = outbound.intOrNull("keep_alive_interval") ?: 0
     val maxPaths = outbound.intOrNull("max_paths") ?: 0
+    val outboundTag = "proxy-$socksPort"
     return encodeSingBoxJson(
         buildJsonObject {
             putJsonObject("inbound") {
                 put("type", "socks")
+                put("tag", "socks-$socksPort")
                 put("bind-addr", "$PluginSocksHost:$socksPort")
+                put("default-outbound", outboundTag)
             }
             putJsonObject("outbound") {
                 put("type", if (isSunny) "sunnyquic" else "shadowquic")
+                put("tag", outboundTag)
                 put("addr", dialAddress)
                 put("username", username)
                 put("password", password)
@@ -753,9 +743,8 @@ private fun buildSudokuConfig(
 /** NaiveProxy plugin config: Chromium-style JSON with a socks listener. */
 private fun buildNaiveConfig(
     outbound: JsonObject,
-    dialAddress: String,
     socksPort: Int,
-    useProtect: Boolean,
+    mappingPort: Int,
 ): String {
     val tls = outbound["tls"] as? JsonObject
     val username = outbound.stringOrEmpty("username")
@@ -763,8 +752,6 @@ private fun buildNaiveConfig(
     val proxyHost = tls?.stringOrEmpty("server_name").orEmpty()
         .ifBlank { outbound.stringOrEmpty("server") }
         .removeSurrounding("[", "]")
-    val dialHost = dialAddress.substringBeforeLast(':').removeSurrounding("[", "]")
-    val dialPort = dialAddress.substringAfterLast(':').toIntOrNull() ?: 443
     val credentials = if (username.isBlank() && password.isBlank()) {
         ""
     } else {
@@ -785,11 +772,9 @@ private fun buildNaiveConfig(
     return encodeSingBoxJson(
         buildJsonObject {
             put("listen", "socks://$PluginSocksHost:$socksPort")
-            put("proxy", "https://$credentials$urlHost:$dialPort")
-            if (!useProtect) {
-                // Keep TLS verification on the domain while dialing the mapping port.
-                put("host-resolver-rules", "MAP $proxyHost $dialHost")
-            }
+            put("proxy", "https://$credentials$urlHost:$mappingPort")
+            // Keep TLS verification on the domain while dialing the mapping port.
+            put("host-resolver-rules", "MAP $proxyHost $PluginSocksHost")
             outbound.intOrNull("insecure_concurrency")?.takeIf { it > 1 }?.let { concurrency ->
                 put("insecure-concurrency", concurrency)
             }
