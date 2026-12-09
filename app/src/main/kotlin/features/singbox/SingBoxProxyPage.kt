@@ -1520,9 +1520,7 @@ private fun ProtocolDelayLine(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (ultraCompact) 18.dp else 24.dp)
-                .clip(ui.theme.AsteriskShapeTokens.Pill)
-                .clickable(enabled = enabled, onClick = { if (!testing) onClick() }),
+                .height(if (ultraCompact) 18.dp else 24.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1532,8 +1530,16 @@ private fun ProtocolDelayLine(
                 emphasized = selected,
                 textStyle = denseTextStyle ?: MaterialTheme.typography.labelSmall,
             )
+            // Only the latency readout is a test target: the whole row used to be clickable,
+            // which turned the bottom third of the 52dp ultra-compact card into a test
+            // hotspot and stole taps meant to select the node.
             Box(
-                modifier = Modifier.padding(end = 8.dp).height(if (ultraCompact) 18.dp else 24.dp),
+                modifier = Modifier
+                    .height(if (ultraCompact) 18.dp else 24.dp)
+                    .padding(end = 8.dp)
+                    .clip(ui.theme.AsteriskShapeTokens.Pill)
+                    .clickable(enabled = enabled, onClick = { if (!testing) onClick() })
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 if (testing) {
