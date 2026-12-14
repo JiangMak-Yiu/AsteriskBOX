@@ -5,6 +5,8 @@ package ui.feedback
 
 import android.content.Context
 import android.widget.Toast
+import androidx.annotation.StringRes
+import app.R
 import features.logs.FailureLogContext
 import features.logs.GenericUserActionFailureContext
 import features.logs.Severity
@@ -20,6 +22,14 @@ internal class AndroidToastTipNotifier(context: Context) {
         withContext(Dispatchers.Main.immediate) {
             Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    internal suspend fun showStartFailure(
+        error: Throwable,
+        runMode: Int,
+        @StringRes titleRes: Int = R.string.proxy_error_dialog_title,
+    ) {
+        appContext.reportProxyStartFailure(error, runMode, titleRes)?.let { show(it) }
     }
 
     suspend fun showError(
