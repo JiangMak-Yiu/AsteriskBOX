@@ -37,6 +37,7 @@ import features.importing.reportImportFailure
 import features.boot.BootAutoConnect
 import features.subscription.parseSubscriptionDeepLink
 import features.subscription.usecase.OutboundSubscriptionUpdateResult
+import features.update.pendingUpdateReminder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import system.AndroidDocumentLauncher
@@ -207,6 +208,20 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             readAutoConnectRequest(intent)
             handleExternalIntent(intent)
+            checkUpdateReminder()
+        }
+    }
+
+    private fun checkUpdateReminder() {
+        val application = application as AsteriskApplication
+        lifecycleScope.launch {
+            val manifest = pendingUpdateReminder(applicationContext) ?: return@launch
+            AndroidToastTipNotifier(application).show(
+                appString(
+                    R.string.update_reminder_available,
+                    "${manifest.versionName} (${manifest.versionCode})",
+                ),
+            )
         }
     }
 

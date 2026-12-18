@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.layout.singleColumnPageWidth
+import features.update.AboutUpdateSection
 
 @Composable
 fun AboutPage(
@@ -59,6 +60,7 @@ fun AboutPage(
         ) {
             item(key = "about_identity") { AboutIdentityHeader() }
             item(key = "about_runtime") { AboutRuntimeSection() }
+            item(key = "about_update") { AboutUpdateSection() }
             item(key = "about_other") {
                 AboutLinksSection(title = stringResource(R.string.about_other))
             }
