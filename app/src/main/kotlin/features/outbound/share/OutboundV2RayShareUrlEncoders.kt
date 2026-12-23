@@ -60,7 +60,9 @@ private fun JsonObject.encodeVlessShareUrl(remarks: String): String {
     val tls = xray.shareable.readShareTls(required = false)
     val parameters = buildList {
         add("encryption" to stringOrEmpty("encryption").ifBlank { "none" })
-        stringOrEmpty("flow").takeIf(String::isNotBlank)?.let { add("flow" to it) }
+        if (("type" to "xdrive") !in transportParameters) {
+            stringOrEmpty("flow").takeIf(String::isNotBlank)?.let { add("flow" to it) }
+        }
         val packetEncoding = stringOrNull("packet_encoding")?.ifEmpty { "none" }
         if (!packetEncoding.isNullOrBlank()) add("packetEncoding" to packetEncoding)
         addAll(transportParameters)
@@ -149,7 +151,7 @@ private fun JsonObject.encodeVmessAeadShareUrl(
             "sid",
             "ech",
         )
-    require(tls.parameters.count { (name, _) -> name == "ech" } <= 1) {
+    require(tls.parameters.count { [name, _] -> name == "ech" } <= 1) {
         "VMessAEAD URL supports at most one ECH config"
     }
     return buildShareUri(
@@ -381,7 +383,7 @@ private fun JsonObject.extraLinkHeaders(): String? {
 
 private fun JsonObject.singleWebSocketHost(): String {
     val headers = objectValue("headers") ?: return ""
-    val meaningful = headers.entries.filter { (name, value) ->
+    val meaningful = headers.entries.filter { [name, value] ->
         name.equals("Host", ignoreCase = true) && value.isMeaningfulShareValue()
     }
     if (meaningful.isEmpty()) return ""

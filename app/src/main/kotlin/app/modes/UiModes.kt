@@ -62,3 +62,10 @@ const val AppIconText = 14
 /** Unknown stored values (older build, resource removed) fall back to the default icon. */
 fun normalizeAppIcon(value: Int): Int = if (value in AppIconDefault..AppIconText) value else AppIconDefault
 
+const val QuickSettingsTileLongPressOpenApp = 0
+const val QuickSettingsTileLongPressSwitchProxy = 1
+
+fun normalizeQuickSettingsTileLongPress(value: Int): Int = when (value) {
+    QuickSettingsTileLongPressOpenApp, QuickSettingsTileLongPressSwitchProxy -> value
+    else -> QuickSettingsTileLongPressOpenApp
+}

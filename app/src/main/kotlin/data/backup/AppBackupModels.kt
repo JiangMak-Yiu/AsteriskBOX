@@ -61,6 +61,7 @@ internal data class AppBackupSettings(
     val autoHideNavigationBar: Boolean = BackupDefaults.autoHideNavigationBar,
     val navigationBarStyle: Int = BackupDefaults.navigationBarStyle,
     val mainSwitchLocation: Int = BackupDefaults.mainSwitchLocation,
+    val quickSettingsTileLongPress: Int = BackupDefaults.quickSettingsTileLongPress,
     val outboundListLayout: Int = BackupDefaults.outboundListLayout,
     val outboundListSort: Int = BackupDefaults.outboundListSort,
     val selectorSelections: Map<String, String> = BackupDefaults.selectorSelections,
@@ -135,6 +136,7 @@ internal data class AppBackupSettings(
     @SerialName("ebpfBypassRuleSetTags")
     val legacyEbpfBypassRuleSetTags: List<String> = emptyList(),
     val tunBypassRuleSetTags: List<String>? = null,
+    val enableRootDeepSleep: Boolean = BackupDefaults.enableRootDeepSleep,
     val enableRootFakeIcmp: Boolean = BackupDefaults.enableRootFakeIcmp,
     val enableRootIpv6Disabler: Boolean = BackupDefaults.enableRootIpv6Disabler,
     val socks5ProxyPort: String = BackupDefaults.socks5ProxyPort,

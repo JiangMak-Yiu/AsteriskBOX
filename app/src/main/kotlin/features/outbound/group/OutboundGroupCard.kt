@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +56,7 @@ import app.OutboundGroupUpdateStatus
 import app.R
 import app.SubscriptionInfo
 import ui.components.AsteriskActionButton
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.theme.AsteriskMotion
@@ -290,23 +290,18 @@ internal fun OutboundGroupCard(
                         )
                     }
                 }
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    Switch(
-                        checked = group.enabled,
-                        onCheckedChange = { showUpdateInfo = false; onEnabledChange(it) },
-                        enabled = !enabledChangeBusy,
-                    )
-                }
+                Switch(
+                    checked = group.enabled,
+                    onCheckedChange = { showUpdateInfo = false; onEnabledChange(it) },
+                    enabled = !enabledChangeBusy,
+                )
                 Box {
-                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                        IconButton(
-                            onClick = { showUpdateInfo = false; menuExpanded = true },
-                            enabled = !enabledChangeBusy,
-                            modifier = if (ultraCompact) Modifier.size(32.dp) else Modifier,
-                        ) {
-                            Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                        }
-                    }
+                    AsteriskOverflowMenuButton(
+                        onClick = { showUpdateInfo = false; menuExpanded = true },
+                        contentDescription = stringResource(R.string.common_more),
+                        enabled = !enabledChangeBusy,
+                        compact = ultraCompact,
+                    )
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = dismissMenu,

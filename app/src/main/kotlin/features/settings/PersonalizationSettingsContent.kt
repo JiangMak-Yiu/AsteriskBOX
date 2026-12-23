@@ -41,6 +41,8 @@ import app.modes.MainSwitchLocationHomeCard
 import app.modes.MainSwitchLocationNavigationBar
 import app.modes.NavigationBarStyleClassic
 import app.modes.NavigationBarStyleCompact
+import app.modes.QuickSettingsTileLongPressOpenApp
+import app.modes.QuickSettingsTileLongPressSwitchProxy
 import ui.KeyColors
 import kotlin.math.roundToInt
 import ui.components.AsteriskSegmentItem
@@ -70,6 +72,7 @@ internal fun PersonalizationSettingsContent(
     networkActivityStyle: Int,
     navigationBarStyle: Int,
     mainSwitchLocation: Int,
+    quickSettingsTileLongPress: Int,
     appIcon: Int,
     autoHideNavigationBar: Boolean,
     uiScalePercent: Int,
@@ -78,6 +81,7 @@ internal fun PersonalizationSettingsContent(
     onNetworkActivityStyleChange: (Int) -> Unit,
     onNavigationBarStyleChange: (Int) -> Unit,
     onMainSwitchLocationChange: (Int) -> Unit,
+    onQuickSettingsTileLongPressChange: (Int) -> Unit,
     onAppIconChange: (Int) -> Unit,
     onAutoHideNavigationBarChange: (Boolean) -> Unit,
     onUiScalePercentChange: (Int) -> Unit,
@@ -128,6 +132,16 @@ internal fun PersonalizationSettingsContent(
     AppIconPicker(
         selectedIndex = appIcon,
         onSelectedIndexChange = onAppIconChange,
+    )
+    SettingsSegmentedRow(
+        title = stringResource(R.string.settings_quick_settings_tile_long_press),
+        options = listOf(
+            stringResource(R.string.option_quick_settings_tile_open_app),
+            stringResource(R.string.option_quick_settings_tile_switch_proxy),
+        ),
+        values = listOf(QuickSettingsTileLongPressOpenApp, QuickSettingsTileLongPressSwitchProxy),
+        selectedIndex = quickSettingsTileLongPress,
+        onSelectedIndexChange = onQuickSettingsTileLongPressChange,
     )
     SwitchPreference(
         title = stringResource(R.string.settings_auto_hide_navigation_bar),

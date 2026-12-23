@@ -10,29 +10,7 @@ import app.modes.OutboundListLayoutSingle
 import app.modes.OutboundListLayoutUltraCompact
 
 internal const val OutboundListBaseBottomExtraDp = 12
-internal const val OutboundGridSpacingDp = 8
-internal const val OutboundCardHeightDp = 76
-internal const val OutboundUltraCompactCardHeightDp = 56
-
-// 单列卡片占满宽度，一行标题就够，不需要双列那样的两行高度。
-internal const val OutboundSingleColumnCardHeightDp = 60
-
-internal data class OutboundCardMenuIconOffsetDp(
-    val x: Int,
-    val y: Int,
-)
-
-internal fun outboundCardMenuIconOffsetDp(
-    touchTargetDp: Int,
-    iconSizeDp: Int,
-): OutboundCardMenuIconOffsetDp {
-    require(touchTargetDp >= iconSizeDp)
-    val centeredInsetDp = (touchTargetDp - iconSizeDp) / 2
-    return OutboundCardMenuIconOffsetDp(
-        x = centeredInsetDp,
-        y = -centeredInsetDp,
-    )
-}
+internal const val OutboundGridSpacingDp = 10
 
 internal fun resolveOutboundListColumns(
     layout: Int,

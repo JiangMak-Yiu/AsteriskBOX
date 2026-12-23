@@ -16,7 +16,7 @@ internal fun changedPreferenceValues(
     next: AppState,
 ): Map<String, AppPreferenceValue> {
     val previousValues = previous.preferenceValues()
-    return next.preferenceValues().filter { (key, value) -> previousValues[key] != value }
+    return next.preferenceValues().filter { [key, value] -> previousValues[key] != value }
 }
 
 internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buildMap {
@@ -47,6 +47,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     boolean(KeyAutoHideNavigationBar, autoHideNavigationBar)
     int(KeyNavigationBarStyle, navigationBarStyle)
     int(KeyMainSwitchLocation, mainSwitchLocation)
+    int(KeyQuickSettingsTileLongPress, quickSettingsTileLongPress)
     int(KeyOutboundListLayout, outboundListLayout)
     int(KeyOutboundListSort, outboundListSort)
     string(KeySelectorSelections, StringMapJson.encode(selectorSelections))
@@ -122,6 +123,7 @@ internal fun AppState.preferenceValues(): Map<String, AppPreferenceValue> = buil
     string(KeyEbpfLocalDnsMode, ebpfLocalDnsMode)
     string(KeyEbpfSharedDnsMode, ebpfSharedDnsMode)
     stringList(KeyTunBypassRuleSetTags, tunBypassRuleSetTags)
+    boolean(KeyEnableRootDeepSleep, enableRootDeepSleep)
     boolean(KeyEnableRootFakeIcmp, enableRootFakeIcmp)
     boolean(KeyEnableRootIpv6Disabler, enableRootIpv6Disabler)
     string(KeySocks5ProxyPort, socks5ProxyPort)

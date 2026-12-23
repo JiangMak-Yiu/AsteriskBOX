@@ -39,8 +39,10 @@ import app.ManagedTagKind
 import app.managedOutboundGroupSelectorTag
 import app.managedTagIdentityOrNull
 import app.selectableManagedOutbounds
+import app.selectorMemberTag
 import app.withCanonicalManagedTagReferences
 import app.modes.RunModeVpnService
+import app.modes.normalizeQuickSettingsTileLongPress
 
 internal fun AppState.toAppBackupFile(
     createdAtMillis: Long,
@@ -94,6 +96,7 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         autoHideNavigationBar = autoHideNavigationBar,
         navigationBarStyle = navigationBarStyle,
         mainSwitchLocation = mainSwitchLocation,
+        quickSettingsTileLongPress = quickSettingsTileLongPress,
         outboundListLayout = outboundListLayout,
         outboundListSort = outboundListSort,
         selectorSelections = selectorSelections,
@@ -164,6 +167,7 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         enableRootEbpfDirectCidrBypass = enableRootEbpfDirectCidrBypass,
         enableRootEbpfPrivateAddressBypass = enableRootEbpfPrivateAddressBypass,
         tunBypassRuleSetTags = tunBypassRuleSetTags,
+        enableRootDeepSleep = enableRootDeepSleep,
         enableRootFakeIcmp = enableRootFakeIcmp,
         enableRootIpv6Disabler = enableRootIpv6Disabler,
         socks5ProxyPort = socks5ProxyPort,
@@ -330,6 +334,7 @@ private fun AppBackupData.toAppState(): AppState {
         autoHideNavigationBar = settings.autoHideNavigationBar,
         navigationBarStyle = normalizeNavigationBarStyle(settings.navigationBarStyle),
         mainSwitchLocation = normalizeMainSwitchLocation(settings.mainSwitchLocation),
+        quickSettingsTileLongPress = normalizeQuickSettingsTileLongPress(settings.quickSettingsTileLongPress),
         outboundGroups = restoredOutboundGroups,
         nextOutboundGroupId = nextId(
             defaults.nextOutboundGroupId,
@@ -432,6 +437,7 @@ private fun AppBackupData.toAppState(): AppState {
         enableRootEbpfPrivateAddressBypass = settings.enableRootEbpfPrivateAddressBypass,
         tunBypassRuleSetTags = settings.tunBypassRuleSetTags
             ?: settings.legacyEbpfBypassRuleSetTags,
+        enableRootDeepSleep = settings.enableRootDeepSleep,
         enableRootFakeIcmp = settings.enableRootFakeIcmp,
         enableRootIpv6Disabler = settings.enableRootIpv6Disabler,
         socks5ProxyPort = settings.socks5ProxyPort,
@@ -459,10 +465,11 @@ private fun AppBackupData.toAppState(): AppState {
 private fun AppState.withRestoredGroupProxies(): AppState {
     val landingTags = outbounds.mapTo(mutableSetOf(), OutboundState::tag)
     selectors.mapTo(landingTags, SingBoxSelectorState::tag)
+    val groupTags = outboundGroups.mapTo(mutableSetOf()) { managedOutboundGroupSelectorTag(it.id, it.name) }
     val detourTags = buildSet {
         addAll(landingTags)
         endpoints.mapTo(this, SingBoxEndpointState::tag)
-        outboundGroups.mapTo(this) { group -> managedOutboundGroupSelectorTag(group.id, group.name) }
+        addAll(groupTags)
         add(ManagedDirectOutboundTag)
         add(ManagedGlobalSelectorTag)
     }
@@ -474,12 +481,13 @@ private fun AppState.withRestoredGroupProxies(): AppState {
     }
     val landingGroupIds = restoredGroups.filter { it.landing.isNotEmpty() }.mapTo(mutableSetOf(), OutboundGroupState::id)
     val landingMemberIds = outbounds.filter { it.groupId in landingGroupIds }.mapTo(mutableSetOf(), OutboundState::id)
+    val landingMemberTags = landingTags + groupTags
     return copy(
         outboundGroups = restoredGroups,
         selectorSelections = selectorSelections.filterKeys { tag ->
             val identity = managedTagIdentityOrNull(tag)
             identity?.kind != ManagedTagKind.OUTBOUND_GROUP_LANDING ||
-                (identity.id in landingMemberIds && (identity.key.isEmpty() || identity.key in landingTags))
+                (identity.id in landingMemberIds && (identity.key.isEmpty() || identity.key in landingMemberTags))
         },
     )
 }
@@ -566,10 +574,10 @@ private fun AppState.restoreWarnings(): List<AppBackupWarning> {
     val availableOutbounds = selectableManagedOutbounds(this).mapTo(mutableSetOf()) { choice -> choice.tag }
     val outboundReferences = buildList {
         selectors.forEach { selector ->
-            addAll(selector.outbounds)
+            selector.outbounds.mapTo(this, String::selectorMemberTag)
             add(selector.default)
         }
-        selectorSelections.forEach { (selector, outbound) ->
+        selectorSelections.forEach { [selector, outbound] ->
             if (managedTagIdentityOrNull(selector)?.kind != ManagedTagKind.OUTBOUND_GROUP_LANDING) add(selector)
             add(outbound)
         }

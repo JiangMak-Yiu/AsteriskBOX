@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.EditDeleteDropdownMenu
 import ui.components.SectionedLazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,17 +83,15 @@ import engine.singbox.singBoxRuleMatcherValueError
 import app.selectableManagedOutbounds
 import engine.network.isCidrAddress
 import engine.singbox.config.APP_GLOBAL_SELECTOR
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import engine.singbox.config.withoutInactiveFields
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.proxy.app.AppPackagePickerAction
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.SettingsDropdownRow
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.R
 import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
@@ -172,18 +171,9 @@ internal fun RoutingManagementPage(
                 require(candidateState.routeRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
                     "Invalid DNS configuration matcher reference"
                 }
-                withContext(Dispatchers.IO) {
-                    validateSingBoxRuntimeConfiguration(context, candidateState)
-                }
-                var committed = false
-                updateAppState { current ->
-                    if (current === baseState) {
-                        committed = true
-                        candidateState
-                    } else {
-                        current
-                    }
-                }
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, baseState, candidateState, updateAppState,
+                )
                 if (!committed) tipNotifier.show(enableFailedMessage)
             } catch (error: Throwable) {
                 if (error is CancellationException) throw error
@@ -294,18 +284,9 @@ internal fun RoutingManagementPage(
                     savingRouteSettings = true
                     scope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
-                                validateSingBoxRuntimeConfiguration(context, candidateState)
-                            }
-                            var committed = false
-                            updateAppState { current ->
-                                if (current === baseState) {
-                                    committed = true
-                                    candidateState
-                                } else {
-                                    current
-                                }
-                            }
+                            val committed = validateAndCommitSingBoxConfiguration(
+                                context, baseState, candidateState, updateAppState,
+                            )
                             if (committed) {
                                 editingRouteSettings = false
                             } else {
@@ -589,9 +570,10 @@ private fun RouteRuleCard(
                 onCheckedChange = if (enablePending) null else onEnabledChange,
             )
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
@@ -677,7 +659,7 @@ internal fun RouteRuleEditorScaffold(
                 ),
                 contentAlignment = Alignment.TopStart,
                 label = "routing-rule-type-fields",
-            ) { (visibleType, visibleGeneration) ->
+            ) { [visibleType, visibleGeneration] ->
                 val pendingDnsMatchers =
                     if (visibleType == current.type && visibleGeneration == typeGeneration) {
                         activePendingDnsMatchers
@@ -1030,7 +1012,7 @@ internal fun RouteRuleEditorScaffold(
                 item(key = "preferred-by") {
                     ReferenceSelectionCard(
                         title = routeRuleMatcherLabel("preferred_by"),
-                        emptyText = stringResource(R.string.managed_preferred_by_empty),
+                        emptyText = stringResource(R.string.routing_preferred_by_empty),
                         choices = preferredByChoices,
                         selected = current.preferredBy.toSet(),
                         onToggle = { draft = current.copy(preferredBy = current.preferredBy.toggle(it)) },

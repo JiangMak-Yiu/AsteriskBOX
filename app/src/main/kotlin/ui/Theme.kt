@@ -3,6 +3,8 @@
 
 package ui
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.res.Resources
@@ -40,9 +42,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.WindowCompat
@@ -75,6 +75,7 @@ fun AppTheme(
     keyColor: Color? = null,
     systemDark: Boolean,
     uiScalePercent: Int = 100,
+    transparentWindow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     SynchronizeSplashTheme(colorMode)
@@ -146,6 +147,7 @@ fun AppTheme(
                     SystemBarAppearance(
                         colorScheme = displayedScheme,
                         isDark = systemBarIsDark,
+                        transparentWindow = transparentWindow,
                     )
                     ThemeTransitionOverlay(
                         transitionActive = transitionActive,
@@ -342,6 +344,9 @@ internal fun DialogSystemBarAppearance() {
     val window = (view.parent as? DialogWindowProvider)?.window ?: return
     val isDark = isInDarkTheme()
     SideEffect {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark
@@ -353,12 +358,14 @@ internal fun DialogSystemBarAppearance() {
 private fun SystemBarAppearance(
     colorScheme: ColorScheme,
     isDark: Boolean,
+    transparentWindow: Boolean,
 ) {
     val view = LocalView.current
     if (view.isInEditMode) return
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
-        window.setBackgroundDrawable(colorScheme.surface.toArgb().toDrawable())
+        val background = if (transparentWindow) Color.Transparent else colorScheme.surface
+        window.setBackgroundDrawable(background.toArgb().toDrawable())
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark

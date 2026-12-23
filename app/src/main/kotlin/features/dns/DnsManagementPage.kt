@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -65,17 +66,15 @@ import app.selectableDetourOutbounds
 import app.selectableDnsEndpoints
 import app.selectablePreferredByDnsServers
 import app.withPrunedDnsEvaluationReferences
-import engine.singbox.config.validateSingBoxRuntimeConfiguration
 import features.logs.FailureLogContext
 import features.logs.reportFailure
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.SettingsActionRow
 import features.settings.SettingsSectionCard
 import features.settings.toDnsSettingsDraft
+import features.singbox.validateAndCommitSingBoxConfiguration
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.R
 import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
@@ -147,7 +146,7 @@ internal fun DnsManagementPage(
         putAll(ruleSetChoices)
         putAll(inboundChoices)
         putAll(preferredByChoices)
-        matchResponseChoices.forEach { (choice, label) ->
+        matchResponseChoices.forEach { [choice, label] ->
             put(choice.value, label)
         }
     }
@@ -166,26 +165,8 @@ internal fun DnsManagementPage(
                 require(candidateState.dnsRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
                     "Invalid DNS configuration matcher reference"
                 }
-                val committed = validateAndCommitDnsRuleState(
-                    baseState = baseState,
-                    candidateState = candidateState,
-                    validate = { candidate ->
-                        withContext(Dispatchers.IO) {
-                            validateSingBoxRuntimeConfiguration(context, candidate)
-                        }
-                    },
-                    commit = { expected, next ->
-                        var didCommit = false
-                        updateAppState { current ->
-                            if (current === expected) {
-                                didCommit = true
-                                next
-                            } else {
-                                current
-                            }
-                        }
-                        didCommit
-                    },
+                val committed = validateAndCommitSingBoxConfiguration(
+                    context, baseState, candidateState, updateAppState,
                 )
                 if (!committed) tipNotifier.show(enableFailedMessage)
             } catch (error: Throwable) {
@@ -307,18 +288,9 @@ internal fun DnsManagementPage(
                     savingDnsSettings = true
                     scope.launch {
                         try {
-                            withContext(Dispatchers.IO) {
-                                validateSingBoxRuntimeConfiguration(context, candidateState)
-                            }
-                            var committed = false
-                            updateAppState { current ->
-                                if (current === baseState) {
-                                    committed = true
-                                    candidateState
-                                } else {
-                                    current
-                                }
-                            }
+                            val committed = validateAndCommitSingBoxConfiguration(
+                                context, baseState, candidateState, updateAppState,
+                            )
                             if (committed) {
                                 showDnsSettings = false
                             } else {
@@ -588,9 +560,10 @@ private fun DnsRuleCard(
                 onCheckedChange = if (enablePending) null else onEnabledChange,
             )
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreVert, stringResource(R.string.common_more))
-                }
+                AsteriskOverflowMenuButton(
+                    onClick = { menuExpanded = true },
+                    contentDescription = stringResource(R.string.common_more),
+                )
                 EditDeleteDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },

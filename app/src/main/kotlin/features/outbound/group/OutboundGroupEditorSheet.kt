@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
@@ -88,6 +87,7 @@ import ui.components.AsteriskNoWrapTextField
 import ui.components.AsteriskSaveButton
 import ui.components.AsteriskSheetHeader
 import ui.components.localizedLabel
+import ui.components.sheetBottomInsetPadding
 import ui.layout.LocalAdaptiveWindow
 import ui.theme.AsteriskMotion
 import ui.theme.AsteriskShapeTokens
@@ -481,6 +481,9 @@ internal fun OutboundGroupEditorSheet(
                         }
                     }
                 }
+            }
+            if (!inline) {
+                item { Spacer(Modifier.sheetBottomInsetPadding()) }
             }
         }
     }

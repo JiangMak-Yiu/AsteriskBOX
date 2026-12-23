@@ -27,6 +27,7 @@ import engine.proxy.LocalProxyLoopbackAddress
 import engine.vpn.hevtun.HevTunRuntime
 import features.boot.VpnResumeReceiver
 import features.logs.AndroidAppLogger
+import features.singbox.ProxySelectionActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import system.AndroidLauncherIcon
 import system.getInstalledApplicationsCompat
 import utils.toTrimmedNonEmptyDistinctList
 import java.io.Closeable
@@ -234,7 +234,7 @@ class AsteriskVpnService : VpnService() {
                 PendingIntent.getActivity(
                     this,
                     0,
-                    AndroidLauncherIcon.launchIntent(this),
+                    ProxySelectionActivity.launchIntent(this),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
@@ -471,7 +471,7 @@ class AsteriskVpnService : VpnService() {
             add("sing-box" to { libboxRuntime.stop() })
         }
         val completion = CountDownLatch(tasks.size)
-        val threads = tasks.map { (name, action) ->
+        val threads = tasks.map { [name, action] ->
             Thread({
                 runCatching {
                     action()

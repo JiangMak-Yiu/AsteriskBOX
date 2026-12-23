@@ -12,6 +12,7 @@ import app.modes.normalizeNetworkActivityStyle
 import app.modes.normalizeAppIcon
 import app.modes.normalizeMainSwitchLocation
 import app.modes.normalizeNavigationBarStyle
+import app.modes.normalizeQuickSettingsTileLongPress
 import features.settings.withNormalizedConnectionTestSettings
 import features.settings.servicecontrol.ServiceControlSchedule
 import features.settings.servicecontrol.ServiceControlKeyguard
@@ -75,6 +76,9 @@ internal class AppSettingsPreferences(
             ),
             mainSwitchLocation = normalizeMainSwitchLocation(
                 preferences.getInt(KeyMainSwitchLocation, defaults.mainSwitchLocation),
+            ),
+            quickSettingsTileLongPress = normalizeQuickSettingsTileLongPress(
+                preferences.getInt(KeyQuickSettingsTileLongPress, defaults.quickSettingsTileLongPress),
             ),
             outboundListLayout = preferences.getInt(
                 KeyOutboundListLayout,
@@ -298,6 +302,10 @@ internal class AppSettingsPreferences(
                 },
                 defaults.tunBypassRuleSetTags,
             ),
+            enableRootDeepSleep = preferences.getBoolean(
+                KeyEnableRootDeepSleep,
+                defaults.enableRootDeepSleep,
+            ),
             enableRootFakeIcmp = preferences.getBoolean(
                 KeyEnableRootFakeIcmp,
                 defaults.enableRootFakeIcmp,
@@ -363,7 +371,7 @@ internal class AppSettingsPreferences(
     fun save(state: AppState) {
         preferences.edit {
             remove(ObsoleteSettingsPayloadKey)
-            state.preferenceValues().forEach { (key, value) -> putPreferenceValue(key, value) }
+            state.preferenceValues().forEach { [key, value] -> putPreferenceValue(key, value) }
         }
     }
 
@@ -371,7 +379,7 @@ internal class AppSettingsPreferences(
         val changed = changedPreferenceValues(previous, next)
         if (changed.isEmpty()) return
         preferences.edit {
-            changed.forEach { (key, value) -> putPreferenceValue(key, value) }
+            changed.forEach { [key, value] -> putPreferenceValue(key, value) }
         }
     }
 
@@ -380,7 +388,7 @@ internal class AppSettingsPreferences(
         val changed = changedPreferenceValues(previous, next)
         if (changed.isEmpty()) return
         val editor = preferences.edit()
-        changed.forEach { (key, value) -> editor.putPreferenceValue(key, value) }
+        changed.forEach { [key, value] -> editor.putPreferenceValue(key, value) }
         check(editor.commit()) { "Failed to persist migrated app settings" }
     }
 
@@ -485,6 +493,7 @@ internal const val KeyAppIcon = "app_icon"
 internal const val KeyAutoHideNavigationBar = "auto_hide_navigation_bar"
 internal const val KeyNavigationBarStyle = "navigation_bar_style"
 internal const val KeyMainSwitchLocation = "main_switch_location"
+internal const val KeyQuickSettingsTileLongPress = "quick_settings_tile_long_press"
 private const val KeySubscriptionHwid = "subscription_hwid"
 internal const val KeyOutboundListLayout = "outbound_list_layout"
 internal const val KeyOutboundListSort = "outbound_list_sort"
@@ -566,6 +575,7 @@ internal const val KeyEbpfLocalDnsMode = "ebpf_local_dns_mode"
 internal const val KeyEbpfSharedDnsMode = "ebpf_shared_dns_mode"
 internal const val KeyTunBypassRuleSetTags = "tun_bypass_rule_set_tags"
 private const val LegacyKeyEbpfBypassRuleSetTags = "ebpf_bypass_rule_set_tags"
+internal const val KeyEnableRootDeepSleep = "enable_root_deep_sleep"
 internal const val KeyEnableRootFakeIcmp = "enable_root_fake_icmp"
 internal const val KeyEnableRootIpv6Disabler = "enable_root_ipv6_disabler"
 internal const val KeySocks5ProxyPort = "socks5_proxy_port"

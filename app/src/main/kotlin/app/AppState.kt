@@ -22,6 +22,7 @@ import app.modes.SingBoxProxyGroupLayoutTabs
 import app.modes.SingBoxProxyLayoutAuto
 import app.modes.SingBoxProxyLayoutUltraCompact
 import app.modes.SingBoxProxySortDefault
+import app.modes.QuickSettingsTileLongPressOpenApp
 import engine.singbox.DefaultSingBoxControlPort
 import engine.singbox.DefaultEbpfLocalDataPlane
 import engine.singbox.DefaultEbpfSharedDataPlane
@@ -36,6 +37,7 @@ import engine.singbox.DefaultSingBoxRouteDefaultDomainResolver
 import engine.singbox.DefaultSingBoxRouteRules
 import engine.singbox.DefaultSingBoxSnifferProtocols
 import engine.singbox.DefaultSingBoxSnifferTimeout
+import engine.singbox.config.withIpv4FakeIpSettings
 import engine.root.RootModeEngine
 import engine.vpn.VpnDefaults
 import features.resources.ResourceFileSourceDefault
@@ -45,7 +47,6 @@ import features.settings.DefaultConnectionTestTimeoutMillis
 import features.settings.DefaultConnectionTestUnifiedDelay
 import features.settings.DefaultConnectionTestUrl
 import features.settings.servicecontrol.ServiceControlSettings
-import features.dns.withIpv4FakeIpSettings
 
 data class AppState(
     val colorMode: Int = ColorModeSystem,
@@ -60,6 +61,7 @@ data class AppState(
     val autoHideNavigationBar: Boolean = false,
     val navigationBarStyle: Int = NavigationBarStyleClassic,
     val mainSwitchLocation: Int = MainSwitchLocationNavigationBar,
+    val quickSettingsTileLongPress: Int = QuickSettingsTileLongPressOpenApp,
 
     val outboundGroups: List<OutboundGroupState> = emptyList(),
     val nextOutboundGroupId: Int = 1,
@@ -181,6 +183,7 @@ data class AppState(
     val ebpfLocalDnsMode: String = DefaultEbpfDnsMode,
     val ebpfSharedDnsMode: String = DefaultEbpfDnsMode,
     val tunBypassRuleSetTags: List<String> = emptyList(),
+    val enableRootDeepSleep: Boolean = false,
     val enableRootFakeIcmp: Boolean = false,
     val enableRootIpv6Disabler: Boolean = false,
     val socks5ProxyPort: String = RootModeEngine.DefaultTun2SocksProxyPort.toString(),
@@ -218,7 +221,7 @@ val AppState.effectiveLocalDnsEnabled: Boolean
 internal fun AppState.outboundConfigChangedFrom(previous: AppState): Boolean {
     if (outbounds != previous.outbounds) return true
     if (outboundGroups.size != previous.outboundGroups.size) return true
-    return outboundGroups.zip(previous.outboundGroups).any { (current, prior) ->
+    return outboundGroups.zip(previous.outboundGroups).any { [current, prior] ->
         current.id != prior.id ||
             current.name != prior.name ||
             current.enabled != prior.enabled ||

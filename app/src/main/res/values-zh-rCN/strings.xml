@@ -26,7 +26,6 @@
     <string name="common_add">添加</string>
     <string name="common_all">全部</string>
     <string name="common_back">返回</string>
-    <string name="common_boolean">布尔值</string>
     <string name="common_cancel">取消</string>
     <string name="common_clear">清除</string>
     <string name="common_clipboard_empty">剪贴板为空</string>
@@ -364,6 +363,7 @@
     <string name="sing_box_proxies_service_stopped_summary">请先在「首页」启动服务，启动后即可查看代理选择器。</string>
     <string name="sing_box_proxies_service_stopped_title">代理服务未启动</string>
     <string name="sing_box_proxies_title">代理</string>
+    <string name="sing_box_proxies_open_main">打开主界面</string>
 
     <!-- Connection test -->
     <string name="connection_test_concurrent">测试并发</string>
@@ -526,6 +526,7 @@
     <string name="outbound_search_empty">没有匹配的出站</string>
     <string name="outbound_search_empty_summary">请尝试其他别名、协议或服务器。</string>
     <string name="outbound_share_json">复制 JSON</string>
+    <string name="outbound_share_json_failed">无法复制出站配置 JSON</string>
     <string name="outbound_share_mieru_full_url">复制 Mieru 完整链接</string>
     <string name="outbound_share_qr">生成二维码</string>
     <string name="outbound_share_summary">%1$s · %2$d 条链接，跳过 %3$d 项</string>
@@ -574,7 +575,7 @@
     <string name="outbound_editor_section_transport">V2Ray 传输层</string>
     <string name="outbound_editor_section_transport_summary">可选的 HTTP、WebSocket、QUIC、gRPC 或 HTTPUpgrade 传输</string>
     <string name="outbound_editor_section_transport_plugin_summary">需要 VLESS（Xray）插件。</string>
-    <string name="outbound_editor_section_xdrive_summary">需要 VLESS（Xray）插件和 VLESS Encryption。Mux.Cool 会自动启用。</string>
+    <string name="outbound_editor_section_xdrive_summary">需要 VLESS（Xray）插件和 VLESS Encryption。Xray 自动启用连接复用。使用 Google Drive 或 S3 时，请填写可连接的服务器地址和端口。</string>
     <string name="outbound_editor_tls_required">此协议必须启用</string>
     <string name="outbound_editor_value">值</string>
     <string name="outbound_field_allow_insecure">允许不安全连接</string>
@@ -641,7 +642,6 @@
     <string name="outbound_field_fallback_delay">回退延迟</string>
     <string name="outbound_field_fallback_network_types">回退网络类型</string>
     <string name="outbound_field_flow">流控模式</string>
-    <string name="outbound_field_fragment_tls_handshake">拆分 TLS 握手</string>
     <string name="outbound_field_global_padding">全局填充</string>
     <string name="outbound_field_grpc_authority">gRPC authority</string>
     <string name="outbound_field_grpc_multi_mode">gRPC 多路模式</string>
@@ -734,7 +734,12 @@
     <string name="outbound_field_tls">启用 TLS</string>
     <string name="outbound_field_tls_fragment_fallback_delay">TLS 分片回退延迟</string>
     <string name="outbound_field_tls_handshake_timeout">TLS 握手超时</string>
-    <string name="outbound_field_tls_record_fragmentation">TLS 记录分片</string>
+    <string name="outbound_field_tls_fragmentation">TLS 分片方式</string>
+    <string name="outbound_tls_fragment_off">关闭</string>
+    <string name="outbound_tls_fragment_segment">TCP 分段</string>
+    <string name="outbound_tls_fragment_disorder">TCP 乱序分段</string>
+    <string name="outbound_tls_fragment_disorder_summary">需要通过 TCP 直连服务器。</string>
+    <string name="outbound_tls_fragment_record">TLS 记录分片</string>
     <string name="outbound_field_traffic_shaping_mode">流量整形模式</string>
     <string name="outbound_field_transport">传输类型</string>
     <string name="outbound_field_tti">TTI</string>
@@ -854,6 +859,7 @@
     <string name="selector_target_direct">直连</string>
     <string name="selector_target_endpoint">托管端点</string>
     <string name="selector_target_group">应用分组</string>
+    <string name="selector_target_group_selector">分组 Selector</string>
     <string name="selector_target_locked_by_group">已由应用分组选中并锁定</string>
     <string name="selector_target_outbound">托管出站</string>
     <string name="selector_target_unavailable">不可用出站</string>
@@ -1228,6 +1234,7 @@
     <string name="managed_inbound_root">ROOT 转发</string>
     <string name="managed_inbound_tun">TUN</string>
     <string name="managed_preferred_by_empty">没有可提供首选域名的 DNS 服务器</string>
+    <string name="routing_preferred_by_empty">没有可提供首选路由的端点</string>
 
     <!-- Run mode and proxy service -->
     <string name="proxy_error_dialog_copied">已复制到剪贴板</string>
@@ -1310,7 +1317,9 @@
     <string name="settings_root_ebpf_bypass_direct_cidrs_summary">默认为中国地址列表，可在「资源管理」中调整</string>
     <string name="settings_root_ebpf_bypass_private_addresses">绕过私有地址</string>
     <string name="settings_root_ebpf_bypass_private_addresses_summary">私有地址不经过代理核心</string>
-    <string name="settings_root_ebpf_matcher">使用 eBPF 匹配器</string>
+    <string name="settings_root_deep_sleep">启用深度休眠</string>
+    <string name="settings_root_deep_sleep_summary">系统进入深度休眠时暂停核心（实验性）</string>
+    <string name="settings_root_ebpf_matcher">启用 eBPF 匹配器</string>
     <string name="settings_root_ebpf_matcher_summary">提升大应用清单性能，支持地址过滤</string>
     <string name="settings_root_fake_icmp">启用 ICMP 劫持</string>
     <string name="settings_root_fake_icmp_summary">拦截 ICMP 回显请求并模拟应答</string>
@@ -1718,6 +1727,9 @@
     <!-- App icon -->
     <string name="settings_app_icon">应用图标</string>
     <string name="settings_app_icon_summary">切换后桌面图标可能需要片刻刷新</string>
+    <string name="settings_quick_settings_tile_long_press">长按控制中心磁贴</string>
+    <string name="option_quick_settings_tile_open_app">打开应用</string>
+    <string name="option_quick_settings_tile_switch_proxy">切换代理</string>
     <string name="settings_auto_hide_navigation_bar">自动隐藏导航栏</string>
     <string name="settings_auto_hide_navigation_bar_summary">开启后上滑页面自动隐藏底部导航栏</string>
     <string name="theme_color_blue">默认蓝</string>

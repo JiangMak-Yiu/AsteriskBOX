@@ -216,24 +216,29 @@ internal fun AppState.withCanonicalManagedTagReferences(): AppState {
             identity?.let(tagsByIdentity::get) ?: value
         }
     }
-    val canonical = copy(
+    return mapManagedTagReferences(resolve)
+}
+
+internal fun AppState.withReplacedManagedTag(
+    previousTag: String,
+    replacementTag: String,
+): AppState {
+    if (previousTag == replacementTag) return this
+    return mapManagedTagReferences { value ->
+        if (value == previousTag) replacementTag else value
+    }
+}
+
+private fun AppState.mapManagedTagReferences(resolve: (String) -> String): AppState {
+    val replaced = copy(
         outboundGroups = outboundGroups.map { group ->
             group.copy(detour = resolve(group.detour), landing = resolve(group.landing))
         },
-        outbounds = outbounds.map { outbound ->
-            outbound.withCanonicalManagedReferences(resolve)
-        },
-        endpoints = endpoints.map { endpoint ->
-            endpoint.withCanonicalManagedReferences(resolve)
-        },
-        selectors = selectors.map { selector ->
-            selector.copy(
-                outbounds = selector.outbounds.map(resolve),
-                default = resolve(selector.default),
-            )
-        },
+        outbounds = outbounds.map { outbound -> outbound.withCanonicalManagedReferences(resolve) },
+        endpoints = endpoints.map { endpoint -> endpoint.withCanonicalManagedReferences(resolve) },
+        selectors = selectors.map { it.withCanonicalManagedReferences(resolve) },
         selectorSelections = buildMap {
-            this@withCanonicalManagedTagReferences.selectorSelections.forEach { [selector, target] ->
+            this@mapManagedTagReferences.selectorSelections.forEach { [selector, target] ->
                 put(resolve(selector), resolve(target))
             }
         },
@@ -252,48 +257,16 @@ internal fun AppState.withCanonicalManagedTagReferences(): AppState {
         },
         dnsRules = dnsRules.map { rule -> rule.withCanonicalManagedReferences(resolve) },
     )
-    return if (canonical == this) this else canonical
-}
-
-internal fun AppState.withReplacedManagedTag(
-    previousTag: String,
-    replacementTag: String,
-): AppState {
-    if (previousTag == replacementTag) return this
-    val resolve: (String) -> String = { value ->
-        if (value == previousTag) replacementTag else value
-    }
-    val replaced = copy(
-        outboundGroups = outboundGroups.map { group ->
-            group.copy(detour = resolve(group.detour), landing = resolve(group.landing))
-        },
-        outbounds = outbounds.map { outbound -> outbound.withCanonicalManagedReferences(resolve) },
-        endpoints = endpoints.map { endpoint -> endpoint.withCanonicalManagedReferences(resolve) },
-        selectors = selectors.map { selector ->
-            selector.copy(
-                outbounds = selector.outbounds.map(resolve),
-                default = resolve(selector.default),
-            )
-        },
-        selectorSelections = selectorSelections.mapKeys { entry -> resolve(entry.key) }
-            .mapValues { entry -> resolve(entry.value) },
-        routeFinal = resolve(routeFinal),
-        tunBypassRuleSetTags = tunBypassRuleSetTags.map(resolve),
-        routeRules = routeRules.map { rule -> rule.withCanonicalManagedReferences(resolve) },
-        dnsFinal = resolve(dnsFinal),
-        routeDefaultDomainResolver = resolve(routeDefaultDomainResolver),
-        dnsServers = dnsServers.map { server ->
-            server.copy(
-                endpoint = resolve(server.endpoint),
-                detour = resolve(server.detour),
-                domainResolver = resolve(server.domainResolver),
-                servers = server.servers.map(resolve),
-            )
-        },
-        dnsRules = dnsRules.map { rule -> rule.withCanonicalManagedReferences(resolve) },
-    )
     return if (replaced == this) this else replaced
 }
+
+private fun SingBoxSelectorState.withCanonicalManagedReferences(resolve: (String) -> String) = copy(
+    outbounds = outbounds.map { reference ->
+        val tag = reference.selectorMemberTag()
+        if (tag == reference) resolve(tag) else groupSelectorReference(resolve(tag))
+    },
+    default = resolve(default),
+)
 
 internal fun AppState.currentManagedTagsByIdentity(): Map<ManagedTagIdentity, String> = buildMap {
     fun add(tag: String) {
@@ -1096,11 +1069,14 @@ private class ManagedOutboundReferenceIndex(state: AppState) {
         APP_DIRECT_OUTBOUND -> emptyList()
         APP_GLOBAL_SELECTOR -> globalDependencies
         in selectorsByTag -> selectorsByTag.getValue(tag).value.let { selector ->
-            if (selector.nodeNameRegex.isBlank()) selector.outbounds else emptyList()
+            if (selector.nodeNameRegex.isBlank()) selector.outbounds.map(String::selectorMemberTag) else emptyList()
         }
-        in groupsByTag -> outboundsByGroup[groupsByTag.getValue(tag).value.id]
-            .orEmpty()
-            .map(IndexedOutbound::tag)
+        in groupsByTag -> groupsByTag.getValue(tag).value.let { group ->
+            buildList {
+                outboundsByGroup[group.id].orEmpty().mapTo(this, IndexedOutbound::tag)
+                if (group.landing.isNotBlank()) add(group.landing)
+            }
+        }
         else -> {
             val managedOutbound = outboundsByTag[tag]
             val managedJson = managedOutbound?.json ?: endpointsByTag[tag]?.json
@@ -1405,8 +1381,9 @@ private val DnsActionsWithManagedServer = setOf("route", "evaluate")
 private val NetworkDnsServerTypesWithDomainResolver =
     setOf("udp", "tcp", "tls", "quic", "https", "h3")
 private val PreferredByDnsServerTypes =
-    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "resolved")
-private val PreferredByRouteEndpointTypes = setOf("tailscale", "wireguard", "bridge")
+    setOf("hosts", "local", "mdns", "tailscale", "openconnect", "openvpn", "resolved")
+private val PreferredByRouteEndpointTypes =
+    setOf("tailscale", "wireguard", "openconnect", "openvpn-client", "masque-client")
 
 private fun MutableMap<String, String>.putVisibleRemarks(tag: String, remarks: String) {
     remarks.trim()
