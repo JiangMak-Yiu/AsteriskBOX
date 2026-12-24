@@ -60,11 +60,8 @@ internal fun ProxyNodeDelayLine(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                // Center the chip in the footer and limit the tap area and ripple to its height.
                 .height(layout.delaySlotHeight)
-                .wrapContentHeight()
-                .clip(AsteriskShapeTokens.Pill)
-                .clickable(enabled = enabled, onClickLabel = onClickLabel) { if (!testing) onClick() },
+                .wrapContentHeight(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -75,13 +72,22 @@ internal fun ProxyNodeDelayLine(
                 horizontalPadding = layout.chipPadding,
                 textStyle = labelStyle,
             )
+            // Only the latency readout is a test target: the rest of the footer belongs to the
+            // card, so a tap there must select the node instead of starting a delay test.
             Box(
-                modifier = Modifier.padding(end = layout.delayEndPadding),
+                modifier = Modifier
+                    .height(layout.delaySlotHeight)
+                    .padding(end = layout.delayEndPadding)
+                    .clip(AsteriskShapeTokens.Pill)
+                    .clickable(enabled = enabled, onClickLabel = onClickLabel) { if (!testing) onClick() }
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.CenterEnd,
             ) {
                 if (testing) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp).semantics { contentDescription = delayText },
+                        modifier = Modifier
+                            .size(if (layout.ultraCompact) 14.dp else 20.dp)
+                            .semantics { contentDescription = delayText },
                         strokeWidth = 2.5.dp,
                     )
                 } else {
