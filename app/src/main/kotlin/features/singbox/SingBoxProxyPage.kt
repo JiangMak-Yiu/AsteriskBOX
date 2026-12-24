@@ -1442,7 +1442,7 @@ private fun SingBoxProxyNodeCard(
                     style = titleStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = layout.titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (selected) {

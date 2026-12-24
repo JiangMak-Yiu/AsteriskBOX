@@ -47,11 +47,8 @@ internal fun ProxyNodeDelayLine(
     selected: Boolean = false,
     onClickLabel: String? = null,
 ) {
-    val labelStyle = if (layout.compact) {
-        MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 14.sp)
-    } else {
-        MaterialTheme.typography.labelSmall
-    }
+    val labelStyle = layout.delayLabelStyle
+    val delayTextStyle = layout.delayTextStyle
     // Keep taps on the title and card padding out of the test action.
     val viewConfiguration = LocalViewConfiguration.current
     val lineConfiguration = remember(viewConfiguration) {
@@ -90,7 +87,7 @@ internal fun ProxyNodeDelayLine(
                 } else {
                     Text(
                         text = delayText,
-                        style = if (layout.compact) labelStyle else MaterialTheme.typography.labelMedium,
+                        style = delayTextStyle,
                         fontWeight = FontWeight.Medium,
                         color = delayColor,
                         maxLines = 1,

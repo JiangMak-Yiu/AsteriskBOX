@@ -120,7 +120,7 @@ internal fun OutboundCard(
                         text = outbound.remarks.ifBlank { outbound.type },
                         style = titleStyle,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = if (compact) 2 else 1,
+                        maxLines = layout.titleMaxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                     item.endpointSummary?.takeUnless { compact }?.let { summary ->
