@@ -674,6 +674,7 @@ internal fun SingBoxProxyContent(
                                             locateRequestTrigger++
                                         },
                                         onDelayTest = { testGroup(group) },
+                                        ultraCompact = nodeLayout.ultraCompact,
                                         modifier = Modifier.animateItem(
                                             fadeInSpec = AsteriskMotion.contentFade(),
                                             placementSpec = AsteriskMotion.contentPlacement(),
@@ -918,6 +919,7 @@ private fun SingBoxProxyGroupCard(
     onLocate: () -> Unit,
     onDelayTest: () -> Unit,
     modifier: Modifier = Modifier,
+    ultraCompact: Boolean = false,
 ) {
     val expansionState = stringResource(
         if (expanded) R.string.sing_box_proxies_group_expanded else R.string.sing_box_proxies_group_collapsed,
@@ -929,6 +931,7 @@ private fun SingBoxProxyGroupCard(
             role = Role.Button
             stateDescription = expansionState
         },
+        shape = if (ultraCompact) ui.theme.AsteriskShapeTokens.ExtraSmallContainer else null,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -1480,6 +1483,7 @@ private fun SingBoxProxyNodeCard(
         enabled = selectionEnabled,
         onClick = onSelect,
         modifier = cardModifier,
+        shape = layout.cardShape,
     ) {
         content()
     }

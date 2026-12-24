@@ -6,17 +6,25 @@ package ui.layout
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ui.theme.AsteriskShapeTokens
 
 internal class ProxyNodeLayout(
     columns: Int,
     singleColumnSpacing: Dp = 12.dp,
-    private val ultraCompact: Boolean = false,
+    val ultraCompact: Boolean = false,
 ) {
     val compact = columns > 1
+    val singleColumn = columns == 1
+    // 复刻：紧凑/单列卡片用更小的圆角，跟旧版的方角观感一致。
+    val cardShape: Shape? =
+        if (ultraCompact || singleColumn) AsteriskShapeTokens.ExtraSmallContainer else null
+    val cardCornerRadius: Dp =
+        if (ultraCompact || singleColumn) AsteriskShapeTokens.ExtraSmallContainerRadius else AsteriskShapeTokens.PageCardRadius
     val rowSpacing = if (ultraCompact) 8.dp else if (compact) 10.dp else singleColumnSpacing
     val columnSpacing = if (ultraCompact) 8.dp else if (compact) 8.dp else singleColumnSpacing
     val topPadding = if (ultraCompact) 8.dp else if (compact) 10.dp else 14.dp

@@ -100,8 +100,9 @@ internal fun OutboundCard(
         modifier = modifier
             .fillMaxWidth()
             .height(layout.cardHeight(titleLineHeight))
-            .draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.PageCardRadius),
+            .draggedCardLift(lift, cornerRadius = layout.cardCornerRadius),
         containerColor = containerColor,
+        shape = layout.cardShape,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
