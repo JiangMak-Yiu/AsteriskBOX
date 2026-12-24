@@ -3,6 +3,7 @@
 
 package engine.singbox.runtime
 
+import io.nekohasekai.libbox.version
 import engine.root.dns.withRootDnsMutation
 import android.content.Context
 import app.AppState
@@ -447,6 +448,7 @@ internal class SingBoxRuntimeRepository(
                 updateIfCurrent(listenerGeneration) { current ->
                     current.copy(
                         running = true,
+                        coreVersion = singBoxCoreVersion,
                         // Keep refreshing until this session supplies its proxy snapshot.
                         lastError = "",
                     )
@@ -931,4 +933,8 @@ internal fun SingBoxRuntimeState.withDelayTestResult(
             runBaselines = baselines,
         ),
     )
+}
+
+private val singBoxCoreVersion: String by lazy {
+    runCatching { version() }.getOrDefault("")
 }

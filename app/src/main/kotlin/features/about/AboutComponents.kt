@@ -17,16 +17,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.AsteriskApplication
 import app.ProjectInfo
 import app.R
 import ui.components.AsteriskListRow
@@ -95,10 +98,22 @@ private fun AboutAppIcon(
 internal fun AboutRuntimeSection(
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    // The live sing-box version is only known once the command session has
+    // connected at least once; until then fall back to the packaged libbox tag.
+    val singBoxVersion = remember {
+        val app = context.applicationContext as? AsteriskApplication
+        app?.singBoxRuntime?.state?.value?.coreVersion.orEmpty()
+    }
     AsteriskSection(
         modifier = modifier.fillMaxWidth(),
         title = stringResource(R.string.about_runtime),
     ) {
+        AboutRuntimeRow(
+            "sing-box",
+            singBoxVersion.ifEmpty { ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION.substringBefore("-android") },
+            Icons.Rounded.Memory,
+        )
         AboutRuntimeRow(
             "AndroidLibBoxLite",
             ProjectInfo.ANDROID_LIB_BOX_LITE_VERSION,

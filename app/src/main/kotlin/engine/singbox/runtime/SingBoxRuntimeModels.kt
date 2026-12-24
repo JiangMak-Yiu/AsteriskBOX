@@ -56,6 +56,8 @@ internal data class SingBoxProxiesState(
 
 internal data class SingBoxRuntimeState(
     val running: Boolean = false,
+    /** Version reported by the bundled libbox, filled in once the command session connects. */
+    val coreVersion: String = "",
     val serviceStartedAtMillis: Long = 0L,
     val control: SingBoxControlConfig = SingBoxControlConfig(),
     val traffic: SingBoxTrafficState = SingBoxTrafficState(),
