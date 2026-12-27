@@ -111,6 +111,7 @@ import ui.components.AsteriskCheckbox
 import ui.components.AsteriskInfoChip
 import ui.components.AsteriskOverflowMenuButton
 import ui.components.AsteriskScaffold
+import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskSearchTopAppBar
 import ui.components.EditDeleteDropdownMenu
 import ui.components.ManagementCardContent
@@ -120,7 +121,7 @@ import ui.components.WarningConfirmDialog
 import ui.components.animateDraggedCardLift
 import ui.components.draggedCardLift
 import ui.components.longPressReorderDragHandle
-import ui.components.rememberAsteriskReorderableLazyGridState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.components.rememberReorderPreview
 import ui.components.reorderByIds
 import ui.components.singBoxOptionLabel
@@ -200,7 +201,6 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
     val targetTags = outboundChoices.map(ManagedOutboundChoice::tag)
     val count = managedGroups.size + customSelectors.size
     val saveFailedMessage = stringResource(R.string.selector_save_failed)
-    val countMotion = AsteriskMotion.fastEffects<Float>()
 
     fun openEditor(selector: SingBoxSelectorState?) {
         navigator.push(app.navigation.Route.SelectorEdit(selector?.id ?: 0))
@@ -257,24 +257,12 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                     onQueryChange = { query = it },
                     placeholder = stringResource(R.string.selector_search),
                     title = {
-                        Column {
-                            Text(stringResource(R.string.selector_management))
-                            AnimatedContent(
-                                targetState = count,
-                                transitionSpec = AsteriskMotion.fadeThrough(countMotion),
-                                label = "selector-count",
-                            ) { visibleCount ->
-                                Text(
-                                    pluralStringResource(
-                                        R.plurals.selector_count,
-                                        visibleCount,
-                                        visibleCount,
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        AsteriskCountedTitle(
+                            title = stringResource(R.string.settings_selector_management),
+                            count = count,
+                            countRes = R.plurals.selector_count,
+                            animationLabel = "selector-count",
+                        )
                     },
                     navigationIcon = {
                         IconButton(onClick = navigator::pop) {
@@ -309,19 +297,21 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
         )
         val gridState = rememberLazyGridState()
         val reorderEnabled = isSelectorReorderEnabled(query, appState.selectors.size)
-        val preview = rememberReorderPreview(customSelectors, SingBoxSelectorState::id, enabled = reorderEnabled) { ids ->
+        val preview = rememberReorderPreview(
+            items = customSelectors,
+            key = SingBoxSelectorState::id,
+            enabled = reorderEnabled,
+            itemIndexOffset = selectorCustomSectionIndexOffset(managedGroups.size),
+        ) { ids ->
             updateAppState { state ->
                 state.copy(selectors = state.selectors.reorderByIds(ids, SingBoxSelectorState::id))
             }
             true
         }
-        val reorderableState = rememberAsteriskReorderableLazyGridState(
+        val reorderableState = rememberReorderableLazyGridState(
             lazyGridState = gridState,
-            itemCount = customSelectors.size,
-            indexOffset = selectorCustomSectionIndexOffset(managedGroups.size),
             scrollThresholdPadding = verticalReorderScrollThresholdPadding(listContentPadding),
-            onMove = preview.onMove,
-        )
+        ) { from, to -> preview.onMove(from.index, to.index) }
         ManagementCardGrid(
             state = gridState,
             contentPadding = listContentPadding,
@@ -362,7 +352,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                 ) { selector ->
                     val reorderKey = "custom:${selector.id}"
                     ReorderableItem(
-                        state = reorderableState.reorderableState,
+                        state = reorderableState,
                         key = reorderKey,
                         enabled = reorderEnabled,
                         modifier = Modifier.fillMaxWidth(),
@@ -380,9 +370,7 @@ internal fun SelectorManagementPage(padding: PaddingValues) {
                                 .longPressReorderDragHandle(
                                     scope = this,
                                     enabled = reorderEnabled,
-                                    state = reorderableState,
-                                    onDragStarted = preview.onDragStarted,
-                                    onDragStopped = preview.onDragStopped,
+                                    preview = preview,
                                 ),
                         )
                     }
@@ -624,7 +612,7 @@ private fun SelectorEmptyState(hasQuery: Boolean) {
             )
             Text(
                 stringResource(
-                    if (hasQuery) R.string.selector_search_empty else R.string.selector_empty,
+                    if (hasQuery) R.string.common_no_matches else R.string.selector_empty,
                 ),
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -940,10 +928,10 @@ internal fun SelectorEditorScaffold(
                 OutlinedTextField(
                     value = remarks,
                     onValueChange = { remarks = it },
-                    label = { Text(stringResource(R.string.selector_editor_remarks)) },
+                    label = { Text(stringResource(R.string.common_remarks)) },
                     isError = normalizedRemarks.isEmpty(),
                     supportingText = if (normalizedRemarks.isEmpty()) {
-                        { Text(stringResource(R.string.selector_editor_remarks_required)) }
+                        { Text(stringResource(R.string.common_error_required)) }
                     } else {
                         null
                     },
@@ -1082,7 +1070,7 @@ internal fun SelectorEditorScaffold(
                                     {
                                         Text(
                                             stringResource(
-                                                R.string.selector_editor_urltest_url_invalid,
+                                                R.string.common_error_invalid_url,
                                             ),
                                         )
                                     }
@@ -1172,7 +1160,7 @@ internal fun SelectorEditorScaffold(
                     items = defaultOptionTags.map { member ->
                         member?.let { tag ->
                             targetsByTag[tag]?.displayLabel()
-                        } ?: stringResource(R.string.selector_target_unavailable)
+                        } ?: stringResource(R.string.common_unavailable)
                     },
                     selectedIndex = if (effectiveMembers.isEmpty()) {
                         0
@@ -1219,9 +1207,9 @@ internal fun SelectorEditorScaffold(
                         Text(
                             when {
                                 nodeNameRegex.isEmpty() ->
-                                    stringResource(R.string.selector_editor_node_name_regex_required)
+                                    stringResource(R.string.common_error_required)
                                 nodeNameRegexInvalid ->
-                                    stringResource(R.string.selector_editor_regex_invalid)
+                                    stringResource(R.string.common_error_invalid_regex)
                                 else -> pluralStringResource(
                                     R.plurals.selector_editor_node_name_matches,
                                     regexMemberTags.size,
@@ -1294,7 +1282,7 @@ internal fun SelectorEditorScaffold(
                     isError = searchInvalid,
                     supportingText = if (searchInvalid) {
                         {
-                            Text(stringResource(R.string.selector_editor_regex_invalid))
+                            Text(stringResource(R.string.common_error_invalid_regex))
                         }
                     } else {
                         null
@@ -1631,23 +1619,24 @@ private fun SelectorTargetRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    stringResource(
-                        when (target.kind) {
-                            SelectorTargetKind.Group -> R.string.selector_target_group
-                            SelectorTargetKind.GroupSelector -> R.string.selector_target_group_selector
-                            SelectorTargetKind.Selector -> R.string.selector_type_selector
-                            SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
-                            SelectorTargetKind.Outbound -> R.string.selector_target_outbound
-                            SelectorTargetKind.Endpoint -> R.string.selector_target_endpoint
-                            SelectorTargetKind.Direct -> R.string.selector_target_direct
-                            SelectorTargetKind.GlobalSelector -> R.string.selector_type_selector
-                            SelectorTargetKind.Unavailable -> R.string.selector_target_unavailable
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val typeLabel = when (target.kind) {
+                    SelectorTargetKind.Group -> R.string.selector_target_group
+                    SelectorTargetKind.GroupSelector -> R.string.selector_target_group_selector
+                    SelectorTargetKind.Selector -> R.string.selector_type_selector
+                    SelectorTargetKind.UrlTest -> R.string.selector_type_urltest
+                    SelectorTargetKind.Outbound -> R.string.selector_target_outbound
+                    SelectorTargetKind.Endpoint -> R.string.selector_target_endpoint
+                    SelectorTargetKind.Direct -> R.string.selector_target_direct
+                    SelectorTargetKind.GlobalSelector -> R.string.selector_type_selector
+                    SelectorTargetKind.Unavailable -> null
+                }
+                if (typeLabel != null) {
+                    Text(
+                        stringResource(typeLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             Checkbox(
                 checked = selected,
@@ -1662,7 +1651,7 @@ private fun SelectorTargetRow(
 private fun SelectorTarget.displayLabel(): String = when (kind) {
     SelectorTargetKind.Direct -> stringResource(R.string.routing_direct)
     SelectorTargetKind.GlobalSelector -> stringResource(R.string.routing_global)
-    SelectorTargetKind.Unavailable -> stringResource(R.string.selector_target_unavailable)
+    SelectorTargetKind.Unavailable -> stringResource(R.string.common_unavailable)
     else -> groupName?.let { group ->
         stringResource(R.string.outbound_choice_with_group, label, group)
     } ?: label

@@ -3,6 +3,11 @@
 
 package features.outbound.share
 
+import engine.singbox.ShareUriEndpoint
+import engine.singbox.buildShareUri
+import engine.singbox.encodeShareComponent
+import engine.singbox.isMeaningfulShareValue
+import engine.singbox.requireOnlyShareFields
 import features.outbound.model.VmessEncryptionMethods
 import engine.singbox.config.SingBoxJson
 import kotlinx.serialization.json.JsonArray
@@ -13,15 +18,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
-import utils.ShareUriEndpoint
 import utils.booleanOrFalse
-import utils.buildShareUri
+import utils.decodeUrlComponentPreservingPlus
 import utils.encodeBase64
-import utils.encodeShareComponent
 import utils.intOrZero
-import utils.isMeaningfulShareValue
 import utils.objectValue
-import utils.requireOnlyShareFields
 import utils.stringListValue
 import utils.stringOrEmpty
 import utils.stringOrNull
@@ -188,7 +189,7 @@ private fun JsonObject.requireVmessAeadTransportRepresentable() {
                 require(earlyData > 0) {
                     "WebSocket early data header requires early data"
                 }
-                require(earlyDataHeader.equals(VmessAeadEarlyDataHeader, ignoreCase = true)) {
+                require(earlyDataHeader.equals(WebSocketEarlyDataHeader, ignoreCase = true)) {
                     "VMessAEAD URL cannot represent this WebSocket early data header"
                 }
             }
@@ -303,15 +304,21 @@ private fun JsonObject.readV2RayShareTransport(): V2RayShareTransport {
             val path = transport.stringOrEmpty("path")
             val earlyData = transport.intOrZero("max_early_data")
             val earlyDataHeader = transport.stringOrEmpty("early_data_header_name")
+            // An empty header selects sing-box's path suffix mode, which has different wire semantics.
+            val usePathQuery = stringOrEmpty("type") == "vless" && earlyData > 0 &&
+                earlyDataHeader.equals(WebSocketEarlyDataHeader, ignoreCase = true)
             V2RayShareTransport(
                 type = "ws",
                 parameters = buildList {
                     add("type" to "websocket")
                     transport.extraLinkHeaders()?.let { add("headers" to it) }
-                    path.takeIf(String::isNotBlank)?.let { add("path" to it) }
+                    val sharePath = if (usePathQuery) path.withWebSocketEarlyData(earlyData) else path
+                    sharePath.takeIf(String::isNotBlank)?.let { add("path" to it) }
                     host.takeIf(String::isNotBlank)?.let { add("host" to it) }
-                    earlyData.takeIf { it > 0 }?.let { add("ed" to it.toString()) }
-                    earlyDataHeader.takeIf(String::isNotBlank)?.let { add("eh" to it) }
+                    if (!usePathQuery) {
+                        earlyData.takeIf { it > 0 }?.let { add("ed" to it.toString()) }
+                        earlyDataHeader.takeIf(String::isNotBlank)?.let { add("eh" to it) }
+                    }
                 },
                 legacyHost = host,
                 legacyPath = path,
@@ -409,4 +416,13 @@ private fun JsonObject.singleWebSocketHost(): String {
     return hosts.single()
 }
 
-private const val VmessAeadEarlyDataHeader = "Sec-WebSocket-Protocol"
+private fun String.withWebSocketEarlyData(size: Int): String {
+    val path = substringBefore('#')
+    val base = path.substringBefore('?').ifBlank { "/" }
+    val query = path.substringAfter('?', "").split('&').filterNot {
+        it.isEmpty() || it.substringBefore('=').decodeUrlComponentPreservingPlus() == "ed"
+    }
+    return "$base?${(query + "ed=$size").joinToString("&")}${substring(path.length)}"
+}
+
+private const val WebSocketEarlyDataHeader = "Sec-WebSocket-Protocol"

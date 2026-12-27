@@ -107,7 +107,6 @@ import engine.singbox.runtime.SingBoxTrafficState
 import engine.singbox.runtime.canStartProxyDelayTest
 import engine.singbox.runtime.allDelayTestingBaselines
 import features.home.HomeControllerState
-import features.home.HomeModeRuntimeAction
 import features.home.HomeMonitoringOverviewState
 import features.home.HomeNetworkActivityState
 import features.home.HomeServiceOperation
@@ -116,8 +115,6 @@ import features.home.HomeNetworkSampleLimit
 import features.home.HomeServiceStatus
 import features.home.HomeUnavailableValue
 import features.home.buildHomeControllerState
-import features.home.buildHomeModeChange
-import features.home.buildHomeModeOperationState
 import features.home.buildHomeMonitoringOverviewState
 import features.home.buildHomeNetworkActivityState
 import ui.charts.buildNetworkActivityLineBands
@@ -132,7 +129,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
-import ui.layout.LocalAdaptiveWindow
+import ui.layout.canShowTwoColumns
 import ui.charts.DottedWaveformDotRadius
 import ui.charts.buildNetworkActivityWaveform
 import ui.charts.drawDottedWaveform
@@ -220,40 +217,22 @@ fun SingBoxDashboardPage(
     fun changeMode(mode: Int) {
         if (serviceControl.busy) return
         val stateSnapshot = latestAppState.value
-        val modeChange = buildHomeModeChange(
-            appState = stateSnapshot,
-            currentMode = stateSnapshot.singBoxMode,
-            requestedMode = mode,
-        ) ?: return
         val previousMode = stateSnapshot.singBoxMode
-        if (modeChange.persistSelection) {
-            updateAppState { state -> state.copy(singBoxMode = mode) }
-        }
-        if (modeChange.runtimeAction != HomeModeRuntimeAction.None) {
-            val operationState = buildHomeModeOperationState(modeChange.runtimeAction)
-            serviceControl.modeOperationInProgress = operationState.modeOperationInProgress
-            services.appScope.launch {
-                try {
-                    val failure = when (modeChange.runtimeAction) {
-                        HomeModeRuntimeAction.None -> null
-                        HomeModeRuntimeAction.PatchRuntime ->
-                            services.singBoxRuntime.patchMode(modeChange.runtimeAppState).exceptionOrNull()
+        if (mode == previousMode) return
+        updateAppState { it.copy(singBoxMode = mode) }
+        if (!stateSnapshot.proxyRunning) return
+
+        serviceControl.modeOperationInProgress = true
+        services.appScope.launch {
+            try {
+                services.singBoxRuntime.patchMode(stateSnapshot.copy(singBoxMode = mode)).onFailure { error ->
+                    updateAppState { state ->
+                        if (state.singBoxMode == mode) state.copy(singBoxMode = previousMode) else state
                     }
-                    failure?.let { error ->
-                        if (modeChange.persistSelection) {
-                            updateAppState { state ->
-                                if (state.singBoxMode == mode) {
-                                    state.copy(singBoxMode = previousMode)
-                                } else {
-                                    state
-                                }
-                            }
-                        }
-                        services.tipNotifier.showError(error, modeFailedMessage)
-                    }
-                } finally {
-                    serviceControl.modeOperationInProgress = false
+                    services.tipNotifier.showError(error, modeFailedMessage)
                 }
+            } finally {
+                serviceControl.modeOperationInProgress = false
             }
         }
     }
@@ -265,11 +244,7 @@ fun SingBoxDashboardPage(
             )
         },
     ) { innerPadding ->
-        val contentPadding = pageContentPaddingWithCutout(
-            innerPadding = innerPadding,
-            outerPadding = padding,
-            isWideScreen = isWideScreen,
-        )
+        val contentPadding = pageContentPaddingWithCutout(innerPadding, padding)
         val listPadding = pageListPadding(contentPadding)
 
         LazyColumn(
@@ -281,8 +256,7 @@ fun SingBoxDashboardPage(
         ) {
             item("overview") {
                 BoxWithConstraints(HomeContentModifier) {
-                    val sideBySide = LocalAdaptiveWindow.current.showTwoColumns &&
-                        maxWidth >= 690.dp && LocalDensity.current.fontScale <= 1.3f
+                    val sideBySide = maxWidth >= 690.dp && canShowTwoColumns()
                     val stackActivityHeading = sideBySide && maxWidth < NetworkActivityInlineHeadingWidth
                     FlowRow(
                         modifier = Modifier.fillMaxWidth()
@@ -878,7 +852,7 @@ private fun NodeDelayChip(
     val text = when (status) {
         SingBoxProxyDelayStatus.Testing -> stringResource(R.string.sing_box_proxies_delay_testing)
         SingBoxProxyDelayStatus.NotTested -> stringResource(R.string.sing_box_proxies_delay_not_tested)
-        SingBoxProxyDelayStatus.Failed -> stringResource(R.string.sing_box_proxies_delay_status_failed)
+        SingBoxProxyDelayStatus.Failed -> stringResource(R.string.common_failed)
         SingBoxProxyDelayStatus.Measured -> stringResource(R.string.monitor_milliseconds, delayMs ?: 0)
     }
     val tint = when (status) {

@@ -82,7 +82,7 @@ internal fun OutboundOptionsMenu(
     )
     val sortLabel = stringResource(
         when (sort) {
-            OutboundListSortName -> R.string.outbound_sort_remarks
+            OutboundListSortName -> R.string.common_remarks
             OutboundListSortLatency -> R.string.outbound_sort_latency
             OutboundListSortType -> R.string.outbound_sort_type
             else -> R.string.outbound_sort_original
@@ -285,7 +285,7 @@ internal fun OutboundOptionsMenu(
                                 ),
                                 Triple(
                                     OutboundListSortName,
-                                    R.string.outbound_sort_remarks,
+                                    R.string.common_remarks,
                                     Icons.Rounded.SortByAlpha,
                                 ),
                                 Triple(

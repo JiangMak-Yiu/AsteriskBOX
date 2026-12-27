@@ -30,8 +30,9 @@ import features.outbound.runtime.OutboundPingRuntimeState
 import features.outbound.share.OutboundShareAction
 import features.outbound.share.OutboundShareUrlResult
 import sh.calvin.reorderable.ReorderableItem
+import ui.components.ReorderPreview
 import ui.components.longPressReorderDragHandle
-import ui.components.rememberAsteriskReorderableLazyGridState
+import sh.calvin.reorderable.rememberReorderableLazyGridState
 import ui.components.verticalReorderScrollThresholdPadding
 import ui.layout.ProxyNodeLayout
 import androidx.compose.foundation.lazy.grid.items as gridItems
@@ -39,7 +40,7 @@ import ui.icons.AsteriskIcons as Icons
 
 @Composable
 internal fun OutboundPage(
-    outbounds: List<OutboundListItem>,
+    preview: ReorderPreview<OutboundListItem>,
     contentPadding: PaddingValues,
     dragScrollThresholdBottomPadding: androidx.compose.ui.unit.Dp,
     hasQuery: Boolean,
@@ -47,28 +48,24 @@ internal fun OutboundPage(
     ultraCompact: Boolean = false,
     reorderEnabled: Boolean,
     pingState: OutboundPingRuntimeState,
-    onMove: (fromIndex: Int, toIndex: Int) -> Unit,
-    onDragStarted: () -> Unit,
-    onDragStopped: () -> Unit,
     onEdit: (OutboundState) -> Unit,
     onShare: (OutboundState, OutboundShareAction, OutboundShareUrlResult) -> Unit,
     onPing: (OutboundState) -> Unit,
     onDelete: (OutboundState) -> Unit,
     onInteractionCountChange: (Int) -> Unit = {},
 ) {
+    val outbounds = preview.items
     val gridState = rememberLazyGridState()
     val layout = remember(columns, ultraCompact) {
         ProxyNodeLayout(columns, singleColumnSpacing = OutboundGridSpacingDp.dp, ultraCompact = ultraCompact)
     }
-    val reorderableState = rememberAsteriskReorderableLazyGridState(
+    val reorderableState = rememberReorderableLazyGridState(
         lazyGridState = gridState,
-        itemCount = outbounds.size,
         scrollThresholdPadding = verticalReorderScrollThresholdPadding(
             contentPadding = contentPadding,
             bottomPadding = dragScrollThresholdBottomPadding,
         ),
-        onMove = onMove,
-    )
+    ) { from, to -> preview.onMove(from.index, to.index) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
         state = gridState,
@@ -98,7 +95,7 @@ internal fun OutboundPage(
                     )
                     Text(
                         text = stringResource(
-                            if (hasQuery) R.string.outbound_search_empty else R.string.outbound_empty,
+                            if (hasQuery) R.string.common_no_matches else R.string.outbound_empty,
                         ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -123,7 +120,7 @@ internal fun OutboundPage(
             ) { item ->
                 val outbound = item.outbound
                 ReorderableItem(
-                    state = reorderableState.reorderableState,
+                    state = reorderableState,
                     key = outbound.id,
                     enabled = reorderEnabled,
                     modifier = Modifier.fillMaxWidth(),
@@ -144,9 +141,7 @@ internal fun OutboundPage(
                             .longPressReorderDragHandle(
                                 scope = this,
                                 enabled = reorderEnabled && outbounds.size > 1,
-                                state = reorderableState,
-                                onDragStarted = onDragStarted,
-                                onDragStopped = onDragStopped,
+                                preview = preview,
                             ),
                     )
                 }

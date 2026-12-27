@@ -88,6 +88,7 @@ import features.monitoring.dns.filterDnsRecords
 import features.monitoring.reduceConnections
 import features.monitoring.resolveDisplayedConnections
 import features.proxy.app.model.ProxyAppIconRequest
+import features.tailscale.TailscaleButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -99,6 +100,7 @@ import ui.components.AsteriskExpansionIndicator
 import ui.components.AsteriskFilterChip
 import ui.components.AsteriskSelectionCard
 import ui.components.AsteriskTopBarControls
+import ui.components.singBoxProtocolLabel
 import ui.layout.LocalAdaptiveWindow
 import ui.layout.rememberPageGutter
 import ui.theme.AsteriskMotion
@@ -302,7 +304,10 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
             if (showDns) R.string.monitor_dns_search else R.string.monitor_connections_search,
         ),
         title = stringResource(R.string.monitor_connections_title),
-        beforeSearch = { ConnectionOverlayToggle(appState.proxyRunning) },
+        beforeSearch = {
+            ConnectionOverlayToggle(appState.proxyRunning)
+            TailscaleButton(appState)
+        },
         outerPadding = padding,
         toolbar = {
             AsteriskTopBarControls {
@@ -395,7 +400,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
                         }
                         !showClosed && displayedConnections.status == ConnectionMonitorStatus.Error &&
                             displayedConnections.snapshot.updatedAtMillis == 0L -> item("error") {
-                            StatusCard(displayedConnections.error.ifBlank { stringResource(R.string.monitor_data_unavailable) })
+                            StatusCard(displayedConnections.error.ifBlank { unavailableLabel })
                         }
                         visibleConnections.isEmpty() -> item("empty") {
                             StatusCard(
@@ -405,7 +410,7 @@ internal fun ConnectionsMonitorPage(padding: PaddingValues) {
                                         else R.string.monitor_connections_empty,
                                     )
                                 } else {
-                                    stringResource(R.string.monitor_connections_no_match)
+                                    stringResource(R.string.common_no_matches)
                                 },
                             )
                         }
@@ -522,7 +527,7 @@ private fun ConnectionsMonitorStatus(
     val summary = when (state.status) {
         ConnectionMonitorStatus.ServiceStopped -> stringResource(R.string.monitor_service_not_enabled)
         ConnectionMonitorStatus.Loading -> stringResource(R.string.monitor_loading)
-        ConnectionMonitorStatus.Error -> state.error.ifBlank { stringResource(R.string.monitor_data_unavailable) }
+        ConnectionMonitorStatus.Error -> state.error.ifBlank { stringResource(R.string.common_unavailable) }
         ConnectionMonitorStatus.Available -> stringResource(
             R.string.monitor_connections_focus_routes,
             state.proxyCount,
@@ -803,6 +808,7 @@ private fun ConnectionDetails(
     DetailRow(stringResource(R.string.monitor_connections_target), connection.destinationAddress)
     DetailRow(stringResource(R.string.monitor_connections_process), connection.process)
     DetailRow(stringResource(R.string.monitor_connections_network), connection.network.uppercase())
+    DetailRow(stringResource(R.string.monitor_connections_protocol), singBoxProtocolLabel(connection.protocol))
     DetailRow(
         stringResource(R.string.monitor_connections_rule),
         connection.rule,

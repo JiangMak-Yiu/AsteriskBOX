@@ -16,6 +16,7 @@ import app.modes.RunModeVpnService
 import app.modes.isRootRunMode
 import app.modes.supportsRootDeepSleep
 import app.modes.supportsRootEbpfMatcher
+import app.modes.usesRootSocksBridge
 import system.AndroidLauncherIcon
 import ui.components.IconAccent
 import ui.icons.AsteriskIcons as Icons
@@ -148,8 +149,8 @@ internal fun settingsTopLevelSearchItems(
         ),
         SettingsSearchItem(
             SettingsSectionId.Advanced,
-            stringResource(R.string.singbox_override_script_title),
-            stringResource(R.string.singbox_override_script_summary),
+            stringResource(R.string.sing_box_override_script_title),
+            stringResource(R.string.sing_box_override_script_summary),
         ),
         SettingsSearchItem(
             SettingsSectionId.Advanced,
@@ -232,13 +233,7 @@ internal fun settingsTopLevelSearchItems(
         ) else null,
         SettingsSearchItem(
             SettingsSectionId.Tproxy,
-            stringResource(
-                if (useTunSharedNetwork) {
-                    R.string.settings_tun_shared_network
-                } else {
-                    R.string.settings_external_interfaces
-                },
-            ),
+            stringResource(R.string.settings_external_interfaces),
             externalInterfacesSummary,
         ),
         if (useTunSharedNetwork) {
@@ -308,7 +303,7 @@ internal fun SettingsNestedSearchResults(
 ) {
     val results = filterSettingsSearchEntries(entries, query)
     if (results.isEmpty()) return
-    SmallTitle(text = stringResource(R.string.settings_search_results))
+    SettingsSectionTitle(text = stringResource(R.string.settings_search_results))
     SettingsSectionCard {
         results.forEach { entry ->
             SettingsActionRow(
@@ -337,13 +332,7 @@ internal fun settingsNestedSearchEntries(
     val sniffer = stringResource(R.string.settings_sniffer)
     val localProxy = stringResource(R.string.settings_local_proxy)
     val tun = stringResource(R.string.settings_tun)
-    val externalInterfaces = stringResource(
-        if (useTunSharedNetwork) {
-            R.string.settings_tun_shared_network
-        } else {
-            R.string.settings_external_interfaces
-        },
-    )
+    val externalInterfaces = stringResource(R.string.settings_external_interfaces)
 
     val dnsItems = listOf(
         stringResource(R.string.settings_vpn_local_dns),
@@ -361,7 +350,9 @@ internal fun settingsNestedSearchEntries(
         stringResource(R.string.settings_sniffer_protocols),
         stringResource(R.string.settings_sniffer_timeout),
     )
-    val localProxyItems = listOf(
+    val localProxyItems = listOfNotNull(
+        if (runMode.usesRootSocksBridge()) stringResource(R.string.settings_root_socks5_port) else null,
+        if (runMode == RunModeBpf2Socks) stringResource(R.string.settings_bpf2socks_bridge_port) else null,
         stringResource(R.string.settings_local_proxy_port),
         stringResource(R.string.settings_local_proxy_dynamic_port),
         stringResource(R.string.settings_local_proxy_listen_all_interfaces),

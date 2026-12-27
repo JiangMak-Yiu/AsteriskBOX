@@ -32,6 +32,7 @@ import app.SubscriptionInfo
 import app.SingBoxDnsRuleState
 import app.SingBoxDnsRuleTypeLogical
 import app.SingBoxEndpointState
+import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleState
 import app.SingBoxSelectorState
 import app.isManagedSingBoxTag
@@ -152,6 +153,7 @@ private fun AppState.toBackupSettings(): AppBackupSettings =
         enableFakeIp = enableFakeIp,
         dnsFakeIpRange = dnsFakeIpRange,
         storeFakeIp = storeFakeIp,
+        storeDns = storeDns,
         dnsFinal = dnsFinal,
         routeDefaultDomainResolver = routeDefaultDomainResolver,
         dnsCacheCapacity = dnsCacheCapacity,
@@ -415,6 +417,7 @@ private fun AppBackupData.toAppState(): AppState {
         enableFakeIp = settings.enableFakeIp,
         dnsFakeIpRange = settings.dnsFakeIpRange,
         storeFakeIp = settings.storeFakeIp,
+        storeDns = settings.storeDns,
         dnsFinal = settings.dnsFinal,
         routeDefaultDomainResolver = settings.routeDefaultDomainResolver,
         dnsCacheCapacity = settings.dnsCacheCapacity,
@@ -594,7 +597,10 @@ private fun AppState.restoreWarnings(): List<AppBackupWarning> {
         add(routeDefaultDomainResolver)
         dnsServers.forEach { server -> add(server.domainResolver) }
         dnsRules.forEach { rule -> addAll(rule.dnsServerReferences(includeAction = true)) }
-        routeRules.forEach { rule -> addAll(rule.dnsConfigurationReferences()) }
+        routeRules.forEach { rule ->
+            if (rule.action == SingBoxRouteRuleActionResolve) add(rule.resolveOptions.server)
+            addAll(rule.dnsConfigurationReferences())
+        }
     }
     val missingDnsServerCount = dnsReferences.countMissingManagedReferences(availableDnsServers)
 

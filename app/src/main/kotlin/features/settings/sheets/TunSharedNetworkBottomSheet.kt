@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.R
 import engine.singbox.EbpfDnsModes
 import engine.singbox.EbpfSharedDataPlanes
+import features.settings.SettingsDropdownRow
 import features.settings.SettingsSearchProvider
 import ui.components.AsteriskCancelButton
 import ui.components.AsteriskSaveButton
@@ -36,7 +37,7 @@ internal fun List<String>.sanitizeTunSharedNetworkInterfaces(): List<String> {
 internal fun tunSharedNetworkInterfacesSummary(interfaces: List<String>): String {
     val values = interfaces.sanitizeTunSharedNetworkInterfaces()
     if (values.isEmpty()) {
-        return stringResource(R.string.settings_tun_shared_network_none)
+        return stringResource(R.string.settings_external_interfaces_none)
     }
     return stringResource(R.string.settings_tun_shared_network_selected)
         .formatTemplate("count" to values.size)
@@ -63,7 +64,7 @@ internal fun TunSharedNetworkBottomSheet(
         (!showEbpfOptions || (ebpfSharedDataPlane in EbpfSharedDataPlanes && ebpfSharedDnsMode in EbpfDnsModes))
     SettingsModalBottomSheet(
         show = show,
-        title = stringResource(R.string.settings_tun_shared_network),
+        title = stringResource(R.string.settings_external_interfaces),
         startAction = {
             AsteriskCancelButton(
                 onClick = onDismissRequest,
@@ -83,7 +84,7 @@ internal fun TunSharedNetworkBottomSheet(
             ) {
                 if (showEbpfOptions) {
                     item("ebpf-data-plane") {
-                        WindowDropdownPreference(
+                        SettingsDropdownRow(
                             title = stringResource(R.string.settings_ebpf_data_plane),
                             icon = Icons.Rounded.AccountTree,
                             items = EbpfSharedDataPlanes,
@@ -95,7 +96,7 @@ internal fun TunSharedNetworkBottomSheet(
                         )
                     }
                     item("ebpf-dns-mode") {
-                        WindowDropdownPreference(
+                        SettingsDropdownRow(
                             title = stringResource(R.string.settings_ebpf_dns_mode),
                             icon = Icons.Rounded.Dns,
                             items = EbpfDnsModes,
@@ -119,7 +120,6 @@ internal fun TunSharedNetworkBottomSheet(
                         onValuesChange = { values ->
                             onInterfacesChange(values.sanitizeTunSharedNetworkInterfaces())
                         },
-                        emptyText = stringResource(R.string.settings_tun_shared_network_empty),
                         validateInput = { value ->
                             if (isSingBoxSharedNetworkInterface(value)) null else invalidMessage
                         },

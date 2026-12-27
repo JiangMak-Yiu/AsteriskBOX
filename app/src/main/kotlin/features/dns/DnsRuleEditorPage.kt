@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -29,11 +30,8 @@ import app.navigation.Route
 import app.nextAvailableDnsRuleId
 import app.selectablePreferredByDnsServers
 import engine.singbox.config.sanitized
-import features.logs.FailureLogContext
-import features.logs.reportFailure
 import features.resources.runtime.singBoxRuleSetFiles
-import features.singbox.validateAndCommitSingBoxConfiguration
-import kotlinx.coroutines.CancellationException
+import features.singbox.tryCommitRuleConfiguration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -42,6 +40,11 @@ import ui.components.EditorPagePane
 import ui.components.managedInboundChoices
 import ui.layout.EditorListItem
 import java.util.UUID
+
+private val DnsRuleSaver = Saver<SingBoxDnsRuleState, String>(
+    save = { Json.encodeToString(SingBoxDnsRuleState.serializer(), it) },
+    restore = { Json.decodeFromString(SingBoxDnsRuleState.serializer(), it) },
+)
 
 @Composable
 internal fun DnsRuleEditorPage(
@@ -72,11 +75,10 @@ internal fun DnsRuleEditorPage(
             .takeIf(serverTags::contains)
             ?: serverTags.firstOrNull().orEmpty(),
     )
-    var editorRuleJson by rememberSaveable(activeRuleId, initialDraft, resultKey) {
-        mutableStateOf(encodeDnsRule(initial))
+    var editorRule by rememberSaveable(activeRuleId, initialDraft, resultKey, stateSaver = DnsRuleSaver) {
+        mutableStateOf(initial)
     }
     val editorSessionId = rememberSaveable { UUID.randomUUID().toString() }
-    val editorRule = remember(editorRuleJson) { decodeDnsRule(editorRuleJson) }
     var childSession by rememberSaveable { mutableIntStateOf(0) }
     var childResultKey by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember(activeRuleId) { mutableStateOf(false) }
@@ -125,20 +127,14 @@ internal fun DnsRuleEditorPage(
             return@LaunchedEffect
         }
         val saved = navigator.observeResult<SingBoxDnsRuleState>(key).first()
-        editorRuleJson = encodeDnsRule(
-            decodeDnsRule(editorRuleJson).withSavedLogicalRule(saved),
-        )
+        editorRule = editorRule.withSavedLogicalRule(saved)
         navigator.clearResult(key)
         childResultKey = null
     }
 
-    fun editChild(
-        parent: SingBoxDnsRuleState,
-        child: SingBoxDnsRuleState,
-    ) {
-        editorRuleJson = encodeDnsRule(parent)
+    fun editChild(child: SingBoxDnsRuleState) {
         childSession += 1
-        val key = "dns-rule:$editorSessionId:${parent.id}:child:${child.id}:$childSession"
+        val key = "dns-rule:$editorSessionId:${editorRule.id}:child:${child.id}:$childSession"
         childResultKey = key
         navigator.navigateForResult(
             Route.DnsRuleEdit(
@@ -172,24 +168,15 @@ internal fun DnsRuleEditorPage(
         saving = true
         scope.launch {
             try {
-                val committed = validateAndCommitSingBoxConfiguration(
+                val committed = tryCommitRuleConfiguration(
                     context, baseState, candidateState, updateAppState,
+                    operation = "save_dns_rule",
                 )
                 if (committed) {
                     navigator.pop()
                 } else {
                     tipNotifier.show(saveFailedMessage)
                 }
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                reportFailure(
-                    context = FailureLogContext(
-                        operation = "save_dns_rule",
-                        stage = "validate",
-                    ),
-                    error = error,
-                )
-                tipNotifier.show(saveFailedMessage)
             } finally {
                 saving = false
             }
@@ -210,13 +197,13 @@ internal fun DnsRuleEditorPage(
         matchResponseChoices = matchResponseChoices,
         ruleSetChoices = ruleSetChoices,
         saving = saving,
-        onEditorChange = { editorRuleJson = encodeDnsRule(it) },
+        onEditorChange = { editorRule = it },
         onDismissRequest = navigator::pop,
         onSave = ::save,
         onEditChild = ::editChild,
         nested = nested,
         editorPane = if (nested) null else EditorPagePane(
-            title = stringResource(R.string.dns_management_title),
+            title = stringResource(R.string.settings_dns_management),
             entries = appState.dnsRules.mapIndexed { index, rule ->
                 EditorListItem(rule.id, rule.remarks.ifBlank { "$unnamedRule ${index + 1}" })
             },
@@ -231,9 +218,3 @@ internal fun DnsRuleEditorPage(
         ),
     )
 }
-
-private fun encodeDnsRule(rule: SingBoxDnsRuleState): String =
-    Json.encodeToString(SingBoxDnsRuleState.serializer(), rule)
-
-private fun decodeDnsRule(encoded: String): SingBoxDnsRuleState =
-    Json.decodeFromString(SingBoxDnsRuleState.serializer(), encoded)

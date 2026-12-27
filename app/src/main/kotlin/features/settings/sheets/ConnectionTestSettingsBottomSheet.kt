@@ -24,6 +24,7 @@ import app.R
 import features.settings.ConnectionTestConcurrentBounds
 import features.settings.ConnectionTestTimeoutBounds
 import features.settings.ConnectionTestTimeoutStepMillis
+import features.settings.SettingsSwitchRow
 import features.settings.isValidConnectionTestUrl
 import features.settings.ConnectionTestSettingsDraft
 import kotlin.math.roundToInt
@@ -43,7 +44,7 @@ internal fun ConnectionTestSettingsBottomSheet(
     val urlError = if (isValidConnectionTestUrl(draft.url)) {
         null
     } else {
-        stringResource(R.string.connection_test_url_invalid)
+        stringResource(R.string.common_error_invalid_url)
     }
     SettingsModalBottomSheet(
         show = show,
@@ -91,14 +92,14 @@ internal fun ConnectionTestSettingsBottomSheet(
                         ConnectionTestTimeoutStepMillis - 1,
                 )
 
-                SwitchPreference(
+                SettingsSwitchRow(
                     title = stringResource(R.string.connection_test_unified_delay),
                     icon = Icons.Rounded.Speed,
                     summary = stringResource(R.string.connection_test_unified_delay_summary),
                     checked = draft.unifiedDelay,
                     onCheckedChange = { onDraftChange(draft.copy(unifiedDelay = it)) },
                 )
-                SwitchPreference(
+                SettingsSwitchRow(
                     title = stringResource(R.string.connection_test_ignore_handshake_time),
                     icon = Icons.Rounded.Speed,
                     summary = stringResource(R.string.connection_test_ignore_handshake_time_summary),

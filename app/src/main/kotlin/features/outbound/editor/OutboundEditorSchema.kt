@@ -4,8 +4,8 @@
 package features.outbound.editor
 
 import androidx.annotation.StringRes
+import engine.singbox.TlsFingerprints
 import features.outbound.model.XhttpModes
-import utils.TlsFingerprints
 
 internal enum class OutboundFieldKind {
     TEXT,
@@ -351,20 +351,31 @@ internal object OutboundEditorRegistry {
     private fun vlessTransportFields(): List<OutboundFieldSpec> {
         fun onType(vararg types: String) = listOf(OutboundFieldCondition("transport.type", types.toSet()))
         val shared = transportFields(xray = true)
-        val grpcIndex = shared.indexOfFirst { it.path == "transport.service_name" } + 1
-        return shared.take(grpcIndex) +
+        val hostIndex = shared.indexOfFirst { it.path == "transport.host" }
+        val grpcIndex = shared.indexOfFirst { it.path == "transport.service_name" }
+        return shared.take(hostIndex) +
             listOf(
-                field("transport.authority", "gRPC authority", conditions = onType("grpc")),
-                field("transport.multi_mode", "gRPC multi mode", OutboundFieldKind.BOOLEAN, conditions = onType("grpc")),
-            ) +
-            shared.drop(grpcIndex) +
-            listOf(
+                select(
+                    "transport.header_type",
+                    "Header type",
+                    listOf("", "none", "http"),
+                    conditions = onType("raw"),
+                ),
                 select(
                     "transport.mode",
                     "XHTTP mode",
                     XhttpModes,
                     conditions = onType("xhttp"),
                 ),
+            ) +
+            shared.subList(hostIndex, grpcIndex) +
+            listOf(
+                field("transport.multi_mode", "gRPC multi mode", OutboundFieldKind.BOOLEAN, conditions = onType("grpc")),
+                shared[grpcIndex],
+                field("transport.authority", "gRPC authority", conditions = onType("grpc")),
+            ) +
+            shared.drop(grpcIndex + 1) +
+            listOf(
                 field(
                     "transport.extra",
                     "XHTTP extra (JSON)",
@@ -389,12 +400,6 @@ internal object OutboundEditorRegistry {
                     "XDRIVE extra (JSON)",
                     OutboundFieldKind.MULTILINE,
                     conditions = onType("xdrive"),
-                ),
-                select(
-                    "transport.header_type",
-                    "Header type",
-                    listOf("", "none", "http"),
-                    conditions = onType("raw"),
                 ),
                 field("transport.mtu", "MTU", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
                 field("transport.tti", "TTI", OutboundFieldKind.INTEGER, conditions = onType("mkcp")),
@@ -552,7 +557,9 @@ internal object OutboundEditorRegistry {
     )
 
     private fun httpVersionFields() =
-        http2AndQuicFields("Keep-alive period").map { field ->
+        http2AndQuicFields("Keep-alive period").plus(
+            field("connection_rotation_interval", "Connection rotation interval"),
+        ).map { field ->
             field.copy(conditions = listOf(OutboundFieldCondition("version", setOf("2", "3"))))
         } + quicOnlyFields().map { field ->
             field.copy(conditions = listOf(OutboundFieldCondition("version", setOf("3"))))

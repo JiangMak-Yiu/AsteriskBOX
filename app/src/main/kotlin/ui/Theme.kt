@@ -63,7 +63,6 @@ import ui.theme.LocalSpacing
 import ui.theme.ThemeResolution
 import ui.theme.resolveTheme
 
-val LocalColorMode = compositionLocalOf { ColorModeSystem }
 private val LocalResolvedDarkTheme = compositionLocalOf { false }
 
 private const val ThemeSchemeSwitchFraction = 0.35f
@@ -131,7 +130,6 @@ fun AppTheme(
     }
 
     CompositionLocalProvider(
-        LocalColorMode provides colorMode,
         LocalResolvedDarkTheme provides displayedIsDark,
         LocalReduceMotion provides !animationsEnabled,
     ) {
@@ -176,7 +174,6 @@ internal fun AsteriskOverlayTheme(
         hasCustomSeed = keyColor != null,
     )
     CompositionLocalProvider(
-        LocalColorMode provides colorMode,
         LocalResolvedDarkTheme provides resolution.isDark,
         LocalReduceMotion provides !rememberSystemAnimationsEnabled(),
         LocalSpacing provides AsteriskSpacing(),

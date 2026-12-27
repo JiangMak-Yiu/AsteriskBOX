@@ -136,14 +136,24 @@ internal fun OutboundEditorField(
             value = document.text(field.path),
             onValueChange = { value -> onDocumentChange(document.setText(field.path, value)) },
             label = { Text(field.localizedLabel()) },
-            supportingText = errorText?.let { message -> ({ Text(message) }) },
+            placeholder = if (field.path == "connection_rotation_interval") {
+                { Text(stringResource(R.string.outbound_editor_example, "15m")) }
+            } else {
+                null
+            },
+            supportingText = when {
+                errorText != null -> ({ Text(errorText) })
+                field.path == "stream_receive_window" || field.path == "connection_receive_window" ->
+                    ({ Text(stringResource(R.string.outbound_editor_receive_window_hint)) })
+                else -> null
+            },
             isError = error != null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (field.kind == OutboundFieldKind.INTEGER) {
-                    KeyboardType.Number
-                } else {
-                    KeyboardType.Text
+                keyboardType = when {
+                    field.kind == OutboundFieldKind.INTEGER -> KeyboardType.Number
+                    field.path == "padding_rate" -> KeyboardType.Decimal
+                    else -> KeyboardType.Text
                 },
             ),
             shape = AsteriskShapeTokens.InnerContainer,
@@ -478,12 +488,9 @@ private fun OutboundFieldSpec.localizedLabel(): String {
 }
 
 @Composable
-private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldSpec): String =
+private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldSpec): String? =
     when (reason) {
-        OutboundEditorValidationReason.REQUIRED -> stringResource(
-            R.string.outbound_editor_field_required,
-            field.localizedLabel(),
-        )
+        OutboundEditorValidationReason.REQUIRED -> stringResource(R.string.common_error_required)
         OutboundEditorValidationReason.INVALID_VALUE ->
             stringResource(R.string.outbound_editor_field_invalid, field.localizedLabel())
         OutboundEditorValidationReason.REALITY_ECH_CONFLICT ->
@@ -494,10 +501,7 @@ private fun OutboundEditorValidationError.localizedMessage(field: OutboundFieldS
             R.string.outbound_editor_integer_invalid,
             field.localizedLabel(),
         )
-        OutboundEditorValidationReason.INVALID_REFERENCE -> stringResource(
-            R.string.outbound_editor_reference_unavailable,
-            field.localizedLabel(),
-        )
+        OutboundEditorValidationReason.INVALID_REFERENCE -> null
         OutboundEditorValidationReason.HTTP_PATH_HOST_CONFLICT ->
             stringResource(R.string.outbound_editor_http_path_host_conflict)
         OutboundEditorValidationReason.HTTP_VERSION_PATH_OR_HOST_CONFLICT ->

@@ -8,45 +8,26 @@ import features.dns.DnsConfigurationMatchEditor
 import engine.singbox.config.DnsConfigurationMatchFields
 import engine.singbox.config.mapDnsConfigurationTags
 import engine.singbox.config.DnsConfigurationServerTypes
+import features.dns.dnsServerTypeLabel
 import features.dns.hasValidDnsConfigurationMatchers
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
-import ui.layout.rememberRuleGridColumns
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import ui.components.AsteriskOverflowMenuButton
-import ui.components.EditDeleteDropdownMenu
 import ui.components.SectionedLazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import ui.components.AsteriskScaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import ui.components.AsteriskCountedTitle
 import ui.components.AsteriskTopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,12 +36,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.AppState
 import app.LocalAppServices
@@ -68,7 +46,9 @@ import app.LocalAppStateStore
 import app.LocalIsWideScreen
 import app.LocalNavigator
 import app.LocalUpdateAppState
+import app.SingBoxRouteResolveOptions
 import app.SingBoxRouteRuleActionReject
+import app.SingBoxRouteRuleActionResolve
 import app.SingBoxRouteRuleActionRoute
 import app.SingBoxRouteRuleLogicalModeAnd
 import app.SingBoxRouteRuleLogicalModeOr
@@ -84,16 +64,12 @@ import app.selectableManagedOutbounds
 import engine.network.isCidrAddress
 import engine.singbox.config.APP_GLOBAL_SELECTOR
 import engine.singbox.config.withoutInactiveFields
-import features.logs.FailureLogContext
-import features.logs.reportFailure
 import features.proxy.app.AppPackagePickerAction
 import features.resources.runtime.singBoxRuleSetFiles
 import features.settings.SettingsDropdownRow
-import features.singbox.validateAndCommitSingBoxConfiguration
-import kotlinx.coroutines.CancellationException
+import features.singbox.tryCommitRuleConfiguration
 import kotlinx.coroutines.launch
 import app.R
-import sh.calvin.reorderable.ReorderableItem
 import ui.components.AsteriskInfoChip
 import ui.components.EditorPagePane
 import ui.components.EditorPageScaffold
@@ -106,21 +82,18 @@ import ui.components.RuleEditorSwitchCard
 import ui.components.RuleEditorTextField
 import ui.components.StringListEditor
 import ui.components.WarningConfirmDialog
-import ui.components.animateDraggedCardLift
-import ui.components.draggedCardLift
 import ui.components.localizedLabel
-import ui.components.rememberReorderPreview
+import ui.components.RuleManagementCard
+import ui.components.RuleManagementEmptyState
+import ui.components.RuleManagementGrid
 import ui.components.reorderByIds
-import ui.components.longPressReorderDragHandle
 import ui.components.managedInboundChoices
-import ui.components.rememberAsteriskReorderableLazyGridState
 import ui.components.singBoxOptionLabel
 import ui.components.singBoxProtocolChoices
-import ui.components.verticalReorderScrollThresholdPadding
+import ui.components.singBoxProtocolLabel
 import ui.layout.pageContentPaddingWithCutout
 import ui.layout.pageListPadding
 import ui.theme.AsteriskMotion
-import ui.theme.AsteriskShapeTokens
 import ui.icons.AsteriskIcons as Icons
 
 @Composable
@@ -154,7 +127,9 @@ internal fun RoutingManagementPage(
         putAll(outboundLabels)
         putAll(inboundChoices)
         putAll(ruleSetChoices)
-        appState.dnsServers.forEach { server -> put(server.tag, server.remarks.ifBlank { server.tag }) }
+        appState.dnsServers.forEach { server ->
+            put(server.tag, server.remarks.ifBlank { dnsServerTypeLabel(server.type) })
+        }
     }
 
     fun validateAndCommitEnable(
@@ -166,25 +141,19 @@ internal fun RoutingManagementPage(
         pendingEnableRuleId = ruleId
         scope.launch {
             try {
-                val tags = candidateState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
-                    .mapTo(mutableSetOf()) { it.tag }
-                require(candidateState.routeRules.first { it.id == ruleId }.hasValidDnsConfigurationMatchers(tags)) {
-                    "Invalid DNS configuration matcher reference"
-                }
-                val committed = validateAndCommitSingBoxConfiguration(
+                val committed = tryCommitRuleConfiguration(
                     context, baseState, candidateState, updateAppState,
-                )
+                    operation = "enable_route_rule",
+                ) {
+                    val tags = candidateState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
+                        .mapTo(mutableSetOf()) { it.tag }
+                    val rule = candidateState.routeRules.first { it.id == ruleId }
+                    require(rule.hasValidDnsConfigurationMatchers(tags)) {
+                        "Invalid DNS configuration matcher reference"
+                    }
+                    require(rule.hasValidResolveOptions(candidateState)) { "Invalid route resolve options" }
+                }
                 if (!committed) tipNotifier.show(enableFailedMessage)
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                reportFailure(
-                    context = FailureLogContext(
-                        operation = "enable_route_rule",
-                        stage = "validate",
-                    ),
-                    error = error,
-                )
-                tipNotifier.show(enableFailedMessage)
             } finally {
                 if (pendingEnableRuleId == ruleId) pendingEnableRuleId = null
             }
@@ -195,21 +164,12 @@ internal fun RoutingManagementPage(
         topBar = {
             AsteriskTopAppBar(
                 title = {
-                    Column {
-                        Text(stringResource(R.string.routing_title))
-                        val countMotion = AsteriskMotion.fastEffects<Float>()
-                        AnimatedContent(
-                            targetState = appState.routeRules.size,
-                            transitionSpec = AsteriskMotion.fadeThrough(countMotion),
-                            label = "routing-rule-count",
-                        ) { count ->
-                            Text(
-                                text = pluralStringResource(R.plurals.routing_rule_count, count, count),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    AsteriskCountedTitle(
+                        title = stringResource(R.string.settings_routing_management),
+                        count = appState.routeRules.size,
+                        countRes = R.plurals.routing_rule_count,
+                        animationLabel = "routing-rule-count",
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = navigator::pop) {
@@ -284,24 +244,15 @@ internal fun RoutingManagementPage(
                     savingRouteSettings = true
                     scope.launch {
                         try {
-                            val committed = validateAndCommitSingBoxConfiguration(
+                            val committed = tryCommitRuleConfiguration(
                                 context, baseState, candidateState, updateAppState,
+                                operation = "save_route_settings",
                             )
                             if (committed) {
                                 editingRouteSettings = false
                             } else {
                                 tipNotifier.show(settingsSaveFailedMessage)
                             }
-                        } catch (error: Throwable) {
-                            if (error is CancellationException) throw error
-                            reportFailure(
-                                context = FailureLogContext(
-                                    operation = "save_route_settings",
-                                    stage = "validate",
-                                ),
-                                error = error,
-                            )
-                            tipNotifier.show(settingsSaveFailedMessage)
                         } finally {
                             savingRouteSettings = false
                         }
@@ -363,119 +314,52 @@ private fun RoutingRuleGrid(
     onEdit: (SingBoxRouteRuleState) -> Unit,
     onDelete: (SingBoxRouteRuleState) -> Unit,
 ) {
-    val preview = rememberReorderPreview(rules, SingBoxRouteRuleState::id) { ids ->
-        onReorder(ids)
-        true
-    }
-    val gridState = rememberLazyGridState()
-    val reorderableState = rememberAsteriskReorderableLazyGridState(
-        lazyGridState = gridState,
-        itemCount = rules.size,
-        indexOffset = 2,
-        scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
-        onMove = preview.onMove,
-    )
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(rememberRuleGridColumns(maxWidth, contentPadding)),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "route-settings", span = { GridItemSpan(maxLineSpan) }) {
-                RoutingSettingsEntryCard(onClick = onOpenRouteSettings)
-            }
-            item(key = "final-outbound", span = { GridItemSpan(maxLineSpan) }) {
-                RuleEditorChoiceCard(
-                    title = stringResource(R.string.routing_default_outbound),
-                    summary = stringResource(R.string.routing_default_outbound_summary),
-                    choices = outboundChoices,
-                    selectedValue = finalOutbound,
-                    missingLabel = { value ->
-                        app.visibleManagedReference(
-                            value = value,
-                            labels = outboundChoices.associate { choice ->
-                                choice.value to choice.label
-                            },
-                            unavailableLabel = unavailableLabel,
-                        )
-                    },
-                    onSelected = onFinalOutboundChange,
-                )
-            }
-            if (rules.isEmpty()) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    RoutingEmptyState()
-                }
-            } else {
-                items(
-                    items = preview.items,
-                    key = SingBoxRouteRuleState::id,
-                    contentType = { "route-rule" },
-                ) { rule ->
-                    ReorderableItem(
-                        state = reorderableState.reorderableState,
-                        key = rule.id,
-                        modifier = Modifier.fillMaxWidth(),
-                        animateItemModifier = Modifier.animateItem(),
-                    ) { isDragging ->
-                        RouteRuleCard(
-                            rule = rule,
-                            displayedEnabled = rule.enabled || pendingEnableRuleId == rule.id,
-                            enablePending = pendingEnableRuleId == rule.id,
-                            referenceLabels = referenceLabels,
-                            unavailableLabel = unavailableLabel,
-                            globalLabel = globalLabel,
-                            isDragging = isDragging,
-                            onEnabledChange = { enabled -> onEnabledChange(rule, enabled) },
-                            onEdit = { onEdit(rule) },
-                            onDelete = { onDelete(rule) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .longPressReorderDragHandle(
-                                    scope = this,
-                                    enabled = rules.size > 1,
-                                    state = reorderableState,
-                                    onDragStarted = preview.onDragStarted,
-                                    onDragStopped = preview.onDragStopped,
-                                ),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RoutingEmptyState() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 240.dp)
-            .padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.AltRoute,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Text(
-            text = stringResource(R.string.routing_empty),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-        Text(
-            text = stringResource(R.string.routing_empty_summary),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
+    RuleManagementGrid(
+        rules = rules,
+        ruleId = SingBoxRouteRuleState::id,
+        contentPadding = contentPadding,
+        onReorder = onReorder,
+        settings = {
+            RoutingSettingsEntryCard(onClick = onOpenRouteSettings)
+        },
+        extraHeader = {
+            RuleEditorChoiceCard(
+                title = stringResource(R.string.routing_default_outbound),
+                summary = stringResource(R.string.routing_default_outbound_summary),
+                choices = outboundChoices,
+                selectedValue = finalOutbound,
+                missingLabel = { value ->
+                    app.visibleManagedReference(
+                        value = value,
+                        labels = outboundChoices.associate { choice ->
+                            choice.value to choice.label
+                        },
+                        unavailableLabel = unavailableLabel,
+                    )
+                },
+                onSelected = onFinalOutboundChange,
+            )
+        },
+        emptyState = {
+            RuleManagementEmptyState(
+                icon = Icons.AutoMirrored.Rounded.AltRoute,
+                title = stringResource(R.string.routing_empty),
+                summary = stringResource(R.string.routing_empty_summary),
+            )
+        },
+    ) { rule, isDragging, dragHandle ->
+        RouteRuleCard(
+            rule = rule,
+            displayedEnabled = rule.enabled || pendingEnableRuleId == rule.id,
+            enablePending = pendingEnableRuleId == rule.id,
+            referenceLabels = referenceLabels,
+            unavailableLabel = unavailableLabel,
+            globalLabel = globalLabel,
+            isDragging = isDragging,
+            onEnabledChange = { enabled -> onEnabledChange(rule, enabled) },
+            onEdit = { onEdit(rule) },
+            onDelete = { onDelete(rule) },
+            modifier = dragHandle,
         )
     }
 }
@@ -494,93 +378,45 @@ private fun RouteRuleCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
-    val containerColor by animateColorAsState(
-        targetValue = if (isDragging) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = AsteriskMotion.effects(),
-        label = "routing-card-color",
-    )
-    val lift = animateDraggedCardLift(isDragging, label = "routing-card")
-    Card(
-        onClick = onEdit,
-        modifier = modifier
-            .heightIn(min = 120.dp)
-            .draggedCardLift(lift, cornerRadius = AsteriskShapeTokens.ListCardRadius)
-            .alpha(if (displayedEnabled) 1f else 0.68f),
-        shape = AsteriskShapeTokens.ListCard,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 120.dp)
-                .padding(start = 18.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f).padding(end = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Text(
-                    text = rule.remarks.takeIf(String::isNotBlank)
-                        ?: stringResource(R.string.routing_unnamed_rule),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = if (rule.action == SingBoxRouteRuleActionReject) {
-                        stringResource(R.string.routing_action_reject)
-                    } else {
-                        routeRuleOutboundLabel(
-                            rule = rule,
-                            labels = referenceLabels,
-                            unavailableLabel = unavailableLabel,
-                            globalLabel = globalLabel,
-                        )
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    rule.routeRuleCardMatches().forEach { match ->
-                        AsteriskInfoChip(
-                            text = routeRuleMatchChipLabel(
-                                match = match,
-                                referenceLabels = referenceLabels,
-                                unavailableLabel = unavailableLabel,
-                            ),
-                            emphasized = rule.invert,
-                        )
-                    }
+    RuleManagementCard(
+        title = rule.remarks.ifBlank { stringResource(R.string.routing_unnamed_rule) },
+        summary = when (rule.action) {
+            SingBoxRouteRuleActionReject -> stringResource(R.string.routing_action_reject)
+            SingBoxRouteRuleActionResolve -> {
+                val label = stringResource(R.string.routing_action_resolve)
+                val server = rule.resolveOptions.server
+                if (server.isBlank()) label else {
+                    stringResource(
+                        R.string.settings_dns_summary_pair,
+                        label,
+                        app.visibleManagedReference(server, referenceLabels, unavailableLabel),
+                    )
                 }
             }
-            Switch(
-                checked = displayedEnabled,
-                onCheckedChange = if (enablePending) null else onEnabledChange,
+            else -> routeRuleOutboundLabel(
+                rule = rule,
+                labels = referenceLabels,
+                unavailableLabel = unavailableLabel,
+                globalLabel = globalLabel,
             )
-            Box {
-                AsteriskOverflowMenuButton(
-                    onClick = { menuExpanded = true },
-                    contentDescription = stringResource(R.string.common_more),
-                )
-                EditDeleteDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    onEdit = onEdit,
-                    onDelete = onDelete,
-                )
-            }
+        },
+        displayedEnabled = displayedEnabled,
+        enablePending = enablePending,
+        isDragging = isDragging,
+        onEnabledChange = onEnabledChange,
+        onEdit = onEdit,
+        onDelete = onDelete,
+        modifier = modifier,
+    ) {
+        rule.routeRuleCardMatches().forEach { match ->
+            AsteriskInfoChip(
+                text = routeRuleMatchChipLabel(
+                    match = match,
+                    referenceLabels = referenceLabels,
+                    unavailableLabel = unavailableLabel,
+                ),
+                emphasized = rule.invert,
+            )
         }
     }
 }
@@ -589,22 +425,20 @@ private fun RouteRuleCard(
 internal fun RouteRuleEditorScaffold(
     outerPadding: PaddingValues,
     isWideScreen: Boolean,
-    rule: SingBoxRouteRuleState,
+    current: SingBoxRouteRuleState,
+    onEditorChange: (SingBoxRouteRuleState) -> Unit,
     outboundChoices: List<RuleEditorChoice>,
     inboundChoices: List<Pair<String, String>>,
     ruleSetChoices: List<Pair<String, String>>,
     saving: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (SingBoxRouteRuleState) -> Unit,
-    onEditChild: (SingBoxRouteRuleState, SingBoxRouteRuleState) -> Unit,
+    onEditChild: (SingBoxRouteRuleState) -> Unit,
     nested: Boolean = false,
     editorPane: EditorPagePane? = null,
 ) {
-    var draft by remember(rule.id) {
-        mutableStateOf<SingBoxRouteRuleState?>(rule.withoutInactiveFields())
-    }
-    var typeGeneration by remember(rule.id) { mutableIntStateOf(0) }
-    val activePendingDnsMatchers = remember(rule.id, draft?.type, typeGeneration) {
+    var typeGeneration by remember(current.id) { mutableIntStateOf(0) }
+    val activePendingDnsMatchers = remember(current.id, current.type, typeGeneration) {
         mutableStateMapOf<String, Boolean>()
     }
     val appState by LocalAppStateStore.current.collectAppState()
@@ -612,11 +446,7 @@ internal fun RouteRuleEditorScaffold(
     val invalidMatcherMessage = stringResource(R.string.settings_dns_rule_value_invalid)
     val configurationTags = appState.dnsServers.filter { it.type in DnsConfigurationServerTypes }
         .mapTo(mutableSetOf()) { it.tag }
-    var pendingChildDelete by remember { mutableStateOf<SingBoxRouteRuleState?>(null) }
-    LaunchedEffect(rule) {
-        draft = rule.withoutInactiveFields()
-        pendingChildDelete = null
-    }
+    var pendingChildDelete by remember(current.id) { mutableStateOf<SingBoxRouteRuleState?>(null) }
     val fieldEffectsMotion = AsteriskMotion.effects<Float>()
     val fieldSizeMotion = AsteriskMotion.contentSize()
     val unavailableLabel = stringResource(R.string.common_unavailable)
@@ -629,61 +459,62 @@ internal fun RouteRuleEditorScaffold(
             Text(
                 stringResource(
                     when {
-                        nested && draft?.remarks?.isNotBlank() == true -> {
+                        nested && current.remarks.isNotBlank() -> {
                             R.string.routing_edit_condition
                         }
                         nested -> R.string.routing_new_condition
-                        draft?.remarks?.isNotBlank() == true -> R.string.routing_edit_rule
+                        current.remarks.isNotBlank() -> R.string.routing_edit_rule
                         else -> R.string.routing_new_rule
                     },
                 ),
             )
         },
         saving = saving,
-        saveEnabled = draft != null &&
-            draft?.hasValidDnsConfigurationMatchers(configurationTags) == true &&
-            draft?.hasValidAdditionalRouteMatchers(preferredByChoices.map { it.first }.toSet()) == true &&
-            (draft?.type == SingBoxRouteRuleTypeLogical || activePendingDnsMatchers.values.none { it }),
+        saveEnabled = (nested || current.hasValidResolveOptions(appState)) &&
+            current.hasValidDnsConfigurationMatchers(configurationTags) &&
+            current.hasValidAdditionalRouteMatchers(preferredByChoices.map { it.first }.toSet()) &&
+            (current.type == SingBoxRouteRuleTypeLogical || activePendingDnsMatchers.values.none { it }),
         onBack = onDismiss,
-        onSave = { draft?.let(onSave) },
-        editorPane = editorPane?.copy(selectionEnabled = editorPane.selectionEnabled && draft == rule.withoutInactiveFields() && activePendingDnsMatchers.values.none { it }),
+        onSave = { onSave(current) },
+        editorPane = editorPane?.copy(
+            selectionEnabled = editorPane.selectionEnabled && activePendingDnsMatchers.values.none { it },
+        ),
         formMaxWidth = 800.dp,
     ) { contentPadding ->
-        draft?.let { current ->
-            AnimatedContent(
-                targetState = current.type to typeGeneration,
+        AnimatedContent(
+            targetState = current.type to typeGeneration,
+            modifier = Modifier.fillMaxWidth(),
+            transitionSpec = AsteriskMotion.fadeThrough(
+                effectsSpec = fieldEffectsMotion,
+                sizeSpec = fieldSizeMotion,
+            ),
+            contentAlignment = Alignment.TopStart,
+            label = "routing-rule-type-fields",
+        ) { [visibleType, visibleGeneration] ->
+            val pendingDnsMatchers =
+                if (visibleType == current.type && visibleGeneration == typeGeneration) {
+                    activePendingDnsMatchers
+                } else {
+                    // Keep outgoing animation callbacks separate from active save validation.
+                    remember(visibleType, visibleGeneration) { mutableStateMapOf() }
+                }
+            SectionedLazyColumn(
                 modifier = Modifier.fillMaxWidth(),
-                transitionSpec = AsteriskMotion.fadeThrough(
-                    effectsSpec = fieldEffectsMotion,
-                    sizeSpec = fieldSizeMotion,
-                ),
-                contentAlignment = Alignment.TopStart,
-                label = "routing-rule-type-fields",
-            ) { [visibleType, visibleGeneration] ->
-                val pendingDnsMatchers =
-                    if (visibleType == current.type && visibleGeneration == typeGeneration) {
-                        activePendingDnsMatchers
-                    } else {
-                        // Keep outgoing animation callbacks separate from active save validation.
-                        remember(visibleType, visibleGeneration) { mutableStateMapOf() }
-                    }
-                SectionedLazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = contentPadding,
-                    itemSpacing = 14.dp,
-                ) {
+                contentPadding = contentPadding,
+                itemSpacing = 14.dp,
+            ) {
                 sectionTitleItem(key = "basic-title") {
                     RuleEditorSectionTitle(stringResource(R.string.rule_section_basic), topPadding = 0.dp)
                 }
                 item(key = "name") {
                     RuleEditorTextField(
                         value = current.remarks,
-                        onValueChange = { draft = current.copy(remarks = it) },
+                        onValueChange = { onEditorChange(current.copy(remarks = it)) },
                         label = stringResource(
                             if (nested) {
                                 R.string.routing_condition_name
                             } else {
-                                R.string.routing_rule_remarks
+                                R.string.common_remarks
                             },
                         ),
                         errorText = null,
@@ -713,7 +544,7 @@ internal fun RouteRuleEditorScaffold(
                         onSelected = { value ->
                             // A rapid round trip must not reuse an outgoing editor's pending input.
                             if (value != current.type) typeGeneration += 1
-                            draft = current.copy(type = value).withoutInactiveFields()
+                            onEditorChange(current.copy(type = value).withoutInactiveFields())
                         },
                     )
                 }
@@ -723,24 +554,15 @@ internal fun RouteRuleEditorScaffold(
                             title = stringResource(R.string.routing_action),
                             summary = "",
                             choices = listOf(
-                                RuleEditorChoice(
-                                    SingBoxRouteRuleActionRoute,
-                                    singBoxOptionLabel(
-                                        stringResource(R.string.routing_action_route),
-                                        SingBoxRouteRuleActionRoute,
-                                    ),
-                                ),
-                                RuleEditorChoice(
-                                    SingBoxRouteRuleActionReject,
-                                    singBoxOptionLabel(
-                                        stringResource(R.string.routing_action_reject),
-                                        SingBoxRouteRuleActionReject,
-                                    ),
-                                ),
-                            ),
+                                SingBoxRouteRuleActionRoute to R.string.routing_action_route,
+                                SingBoxRouteRuleActionResolve to R.string.routing_action_resolve,
+                                SingBoxRouteRuleActionReject to R.string.routing_action_reject,
+                            ).map { [value, label] ->
+                                RuleEditorChoice(value, singBoxOptionLabel(stringResource(label), value))
+                            },
                             selectedValue = current.action,
                             onSelected = { value ->
-                                draft = current.copy(action = value).withoutInactiveFields()
+                                onEditorChange(current.copy(action = value).withoutInactiveFields())
                             },
                         )
                     }
@@ -768,7 +590,7 @@ internal fun RouteRuleEditorScaffold(
                                             APP_GLOBAL_SELECTOR
                                         },
                                         onSelected = { value ->
-                                            draft = current.copy(outbound = value)
+                                            onEditorChange(current.copy(outbound = value))
                                         },
                                         missingLabel = { value ->
                                             app.visibleManagedReference(
@@ -778,6 +600,10 @@ internal fun RouteRuleEditorScaffold(
                                             )
                                         },
                                     )
+                                } else if (visibleAction == SingBoxRouteRuleActionResolve) {
+                                    RouteResolveFields(appState, current.resolveOptions) { options ->
+                                        onEditorChange(current.copy(resolveOptions = options))
+                                    }
                                 } else {
                                     RuleEditorChoiceCard(
                                         title = stringResource(R.string.routing_reject_method),
@@ -807,10 +633,12 @@ internal fun RouteRuleEditorScaffold(
                                         ),
                                         selectedValue = current.rejectMethod,
                                         onSelected = { value ->
-                                            draft = current.copy(
-                                                rejectMethod = value,
-                                                rejectNoDrop =
-                                                    current.rejectNoDrop && value != "drop",
+                                            onEditorChange(
+                                                current.copy(
+                                                    rejectMethod = value,
+                                                    rejectNoDrop =
+                                                        current.rejectNoDrop && value != "drop",
+                                                ),
                                             )
                                         },
                                     )
@@ -825,7 +653,7 @@ internal fun RouteRuleEditorScaffold(
                                             ),
                                             checked = current.rejectNoDrop,
                                             onCheckedChange = { checked ->
-                                                draft = current.copy(rejectNoDrop = checked)
+                                                onEditorChange(current.copy(rejectNoDrop = checked))
                                             },
                                         )
                                     }
@@ -838,7 +666,7 @@ internal fun RouteRuleEditorScaffold(
                     RuleEditorSwitchCard(
                         title = stringResource(R.string.routing_invert),
                         checked = current.invert,
-                        onCheckedChange = { checked -> draft = current.copy(invert = checked) },
+                        onCheckedChange = { checked -> onEditorChange(current.copy(invert = checked)) },
                     )
                 }
                 if (visibleType == SingBoxRouteRuleTypeLogical) {
@@ -866,7 +694,7 @@ internal fun RouteRuleEditorScaffold(
                             ),
                             selectedIndex = modes.indexOf(current.logicalMode).coerceAtLeast(0),
                             onSelectedIndexChange = { index ->
-                                draft = current.copy(logicalMode = modes[index])
+                                onEditorChange(current.copy(logicalMode = modes[index]))
                             },
                         )
                     }
@@ -874,25 +702,20 @@ internal fun RouteRuleEditorScaffold(
                         RouteLogicalChildrenCard(
                             rules = current.logicalRules,
                             onAdd = {
-                                onEditChild(
-                                    current,
-                                    SingBoxRouteRuleState(
-                                        id = current.nextLogicalRouteRuleId(),
-                                    ),
-                                )
+                                onEditChild(SingBoxRouteRuleState(id = current.nextLogicalRouteRuleId()))
                             },
-                            onEdit = { child ->
-                                onEditChild(current, child)
-                            },
+                            onEdit = onEditChild,
                             onEnabledChange = { child, enabled ->
-                                draft = current.copy(
-                                    logicalRules = current.logicalRules.map { candidate ->
-                                        if (candidate.id == child.id) {
-                                            candidate.copy(enabled = enabled)
-                                        } else {
-                                            candidate
-                                        }
-                                    },
+                                onEditorChange(
+                                    current.copy(
+                                        logicalRules = current.logicalRules.map { candidate ->
+                                            if (candidate.id == child.id) {
+                                                candidate.copy(enabled = enabled)
+                                            } else {
+                                                candidate
+                                            }
+                                        },
+                                    ),
                                 )
                             },
                             onDelete = { child -> pendingChildDelete = child },
@@ -921,7 +744,7 @@ internal fun RouteRuleEditorScaffold(
                         ),
                         selectedIndex = versions.indexOf(current.ipVersion).coerceAtLeast(0),
                         onSelectedIndexChange = { index ->
-                            draft = current.copy(ipVersion = versions[index])
+                            onEditorChange(current.copy(ipVersion = versions[index]))
                         },
                     )
                 }
@@ -944,7 +767,7 @@ internal fun RouteRuleEditorScaffold(
                         ),
                         selected = current.network.toSet(),
                         onToggle = { value ->
-                            draft = current.copy(network = current.network.toggle(value))
+                            onEditorChange(current.copy(network = current.network.toggle(value)))
                         },
                     )
                 }
@@ -955,7 +778,7 @@ internal fun RouteRuleEditorScaffold(
                         choices = inboundChoices,
                         selected = current.inbound.toSet(),
                         onToggle = { value ->
-                            draft = current.copy(inbound = current.inbound.toggle(value))
+                            onEditorChange(current.copy(inbound = current.inbound.toggle(value)))
                         },
                     )
                 }
@@ -966,7 +789,7 @@ internal fun RouteRuleEditorScaffold(
                         choices = singBoxProtocolChoices(),
                         selected = current.protocol.toSet(),
                         onToggle = { value ->
-                            draft = current.copy(protocol = current.protocol.toggle(value))
+                            onEditorChange(current.copy(protocol = current.protocol.toggle(value)))
                         },
                     )
                 }
@@ -975,7 +798,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("auth_user"),
                         values = current.authUser,
-                        onChange = { draft = current.copy(authUser = it) },
+                        onChange = { onEditorChange(current.copy(authUser = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("auth_user", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["auth_user"] = it },
                     )
@@ -985,7 +808,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("client"),
                         values = current.client,
-                        onChange = { draft = current.copy(client = it) },
+                        onChange = { onEditorChange(current.copy(client = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("client", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["client"] = it },
                     )
@@ -997,7 +820,7 @@ internal fun RouteRuleEditorScaffold(
                     RuleEditorSwitchCard(
                         title = routeRuleMatcherLabel("ip_is_private"),
                         checked = current.ipIsPrivate,
-                        onCheckedChange = { checked -> draft = current.copy(ipIsPrivate = checked) },
+                        onCheckedChange = { checked -> onEditorChange(current.copy(ipIsPrivate = checked)) },
                     )
                 }
                 item(key = "rule-sets") {
@@ -1005,7 +828,7 @@ internal fun RouteRuleEditorScaffold(
                         choices = ruleSetChoices,
                         selected = current.ruleSet.toSet(),
                         onToggle = { value ->
-                            draft = current.copy(ruleSet = current.ruleSet.toggle(value))
+                            onEditorChange(current.copy(ruleSet = current.ruleSet.toggle(value)))
                         },
                     )
                 }
@@ -1015,7 +838,7 @@ internal fun RouteRuleEditorScaffold(
                         emptyText = stringResource(R.string.routing_preferred_by_empty),
                         choices = preferredByChoices,
                         selected = current.preferredBy.toSet(),
-                        onToggle = { draft = current.copy(preferredBy = current.preferredBy.toggle(it)) },
+                        onToggle = { onEditorChange(current.copy(preferredBy = current.preferredBy.toggle(it))) },
                     )
                 }
                 item(key = "domain") {
@@ -1023,7 +846,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("domain"),
                         values = current.domain,
-                        onChange = { draft = current.copy(domain = it) },
+                        onChange = { onEditorChange(current.copy(domain = it)) },
                     )
                 }
                 item(key = "domain-suffix") {
@@ -1031,7 +854,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("domain_suffix"),
                         values = current.domainSuffix,
-                        onChange = { draft = current.copy(domainSuffix = it) },
+                        onChange = { onEditorChange(current.copy(domainSuffix = it)) },
                     )
                 }
                 item(key = "domain-keyword") {
@@ -1039,7 +862,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("domain_keyword"),
                         values = current.domainKeyword,
-                        onChange = { draft = current.copy(domainKeyword = it) },
+                        onChange = { onEditorChange(current.copy(domainKeyword = it)) },
                     )
                 }
                 item(key = "domain-regex") {
@@ -1047,7 +870,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("domain_regex"),
                         values = current.domainRegex,
-                        onChange = { draft = current.copy(domainRegex = it) },
+                        onChange = { onEditorChange(current.copy(domainRegex = it)) },
                     )
                 }
                 item(key = "ip-cidr") {
@@ -1056,7 +879,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("ip_cidr"),
                         values = current.ipCidr,
-                        onChange = { draft = current.copy(ipCidr = it) },
+                        onChange = { onEditorChange(current.copy(ipCidr = it)) },
                         validate = { value -> if (isCidrAddress(value)) null else invalidMessage },
                     )
                 }
@@ -1066,7 +889,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("port"),
                         values = current.port,
-                        onChange = { draft = current.copy(port = it) },
+                        onChange = { onEditorChange(current.copy(port = it)) },
                         validate = { value -> if (isRoutePort(value)) null else invalidMessage },
                     )
                 }
@@ -1076,7 +899,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("port_range"),
                         values = current.portRange,
-                        onChange = { draft = current.copy(portRange = it) },
+                        onChange = { onEditorChange(current.copy(portRange = it)) },
                         validate = { value -> if (isRoutePortRange(value)) null else invalidMessage },
                     )
                 }
@@ -1088,7 +911,7 @@ internal fun RouteRuleEditorScaffold(
                         title = routeRuleMatcherLabel("source_ip_is_private"),
                         checked = current.sourceIpIsPrivate,
                         onCheckedChange = { checked ->
-                            draft = current.copy(sourceIpIsPrivate = checked)
+                            onEditorChange(current.copy(sourceIpIsPrivate = checked))
                         },
                     )
                 }
@@ -1098,7 +921,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("source_ip_cidr"),
                         values = current.sourceIpCidr,
-                        onChange = { draft = current.copy(sourceIpCidr = it) },
+                        onChange = { onEditorChange(current.copy(sourceIpCidr = it)) },
                         validate = { value -> if (isCidrAddress(value)) null else invalidMessage },
                     )
                 }
@@ -1108,7 +931,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("source_port"),
                         values = current.sourcePort,
-                        onChange = { draft = current.copy(sourcePort = it) },
+                        onChange = { onEditorChange(current.copy(sourcePort = it)) },
                         validate = { value -> if (isRoutePort(value)) null else invalidMessage },
                     )
                 }
@@ -1118,7 +941,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("source_port_range"),
                         values = current.sourcePortRange,
-                        onChange = { draft = current.copy(sourcePortRange = it) },
+                        onChange = { onEditorChange(current.copy(sourcePortRange = it)) },
                         validate = { value -> if (isRoutePortRange(value)) null else invalidMessage },
                     )
                 }
@@ -1127,7 +950,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("source_mac_address"),
                         values = current.sourceMacAddress,
-                        onChange = { draft = current.copy(sourceMacAddress = it) },
+                        onChange = { onEditorChange(current.copy(sourceMacAddress = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("source_mac_address", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["source_mac_address"] = it },
                     )
@@ -1137,7 +960,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("source_hostname"),
                         values = current.sourceHostname,
-                        onChange = { draft = current.copy(sourceHostname = it) },
+                        onChange = { onEditorChange(current.copy(sourceHostname = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("source_hostname", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["source_hostname"] = it },
                     )
@@ -1153,8 +976,10 @@ internal fun RouteRuleEditorScaffold(
                         dnsServers = appState.dnsServers,
                         values = if (field == "dns_server_address") current.dnsServerAddress else current.dnsSearchDomain,
                         onValuesChange = { values ->
-                            draft = if (field == "dns_server_address") current.copy(dnsServerAddress = values)
-                            else current.copy(dnsSearchDomain = values)
+                            onEditorChange(
+                                if (field == "dns_server_address") current.copy(dnsServerAddress = values)
+                                else current.copy(dnsSearchDomain = values),
+                            )
                         },
                         onPendingChange = { pendingDnsMatchers[field] = it },
                     )
@@ -1167,7 +992,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("process_name"),
                         values = current.processName,
-                        onChange = { draft = current.copy(processName = it) },
+                        onChange = { onEditorChange(current.copy(processName = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("process_name", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["process_name"] = it },
                     )
@@ -1177,7 +1002,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("process_path"),
                         values = current.processPath,
-                        onChange = { draft = current.copy(processPath = it) },
+                        onChange = { onEditorChange(current.copy(processPath = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("process_path", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["process_path"] = it },
                     )
@@ -1187,7 +1012,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("process_path_regex"),
                         values = current.processPathRegex,
-                        onChange = { draft = current.copy(processPathRegex = it) },
+                        onChange = { onEditorChange(current.copy(processPathRegex = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("process_path_regex", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["process_path_regex"] = it },
                     )
@@ -1197,7 +1022,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("user"),
                         values = current.user,
-                        onChange = { draft = current.copy(user = it) },
+                        onChange = { onEditorChange(current.copy(user = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("user", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["user"] = it },
                     )
@@ -1207,7 +1032,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("user_id"),
                         values = current.userId,
-                        onChange = { draft = current.copy(userId = it) },
+                        onChange = { onEditorChange(current.copy(userId = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("user_id", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["user_id"] = it },
                     )
@@ -1217,12 +1042,12 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("package_name"),
                         values = current.packageName,
-                        onChange = { draft = current.copy(packageName = it) },
+                        onChange = { onEditorChange(current.copy(packageName = it)) },
                         headerActions = {
                             AppPackagePickerAction(
                                 values = current.packageName,
                                 excludeSelf = true,
-                                onValuesChange = { draft = current.copy(packageName = it) },
+                                onValuesChange = { onEditorChange(current.copy(packageName = it)) },
                             )
                         },
                     )
@@ -1232,7 +1057,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("package_name_regex"),
                         values = current.packageNameRegex,
-                        onChange = { draft = current.copy(packageNameRegex = it) },
+                        onChange = { onEditorChange(current.copy(packageNameRegex = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("package_name_regex", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["package_name_regex"] = it },
                     )
@@ -1244,7 +1069,7 @@ internal fun RouteRuleEditorScaffold(
                     RuleEditorSwitchCard(
                         title = routeRuleMatcherLabel("network_is_expensive"),
                         checked = current.networkIsExpensive,
-                        onCheckedChange = { draft = current.copy(networkIsExpensive = it) },
+                        onCheckedChange = { onEditorChange(current.copy(networkIsExpensive = it)) },
                     )
                 }
                 item(key = "network-type") {
@@ -1270,7 +1095,7 @@ internal fun RouteRuleEditorScaffold(
                         ),
                         selected = current.networkType.toSet(),
                         onToggle = { value ->
-                            draft = current.copy(networkType = current.networkType.toggle(value))
+                            onEditorChange(current.copy(networkType = current.networkType.toggle(value)))
                         },
                     )
                 }
@@ -1280,7 +1105,7 @@ internal fun RouteRuleEditorScaffold(
                         title = routeRuleMatcherLabel("network_interface_address"),
                         description = stringResource(R.string.settings_dns_rule_map_values_summary),
                         values = current.networkInterfaceAddress,
-                        onChange = { draft = current.copy(networkInterfaceAddress = it) },
+                        onChange = { onEditorChange(current.copy(networkInterfaceAddress = it)) },
                         validate = { value -> singBoxRuleMatcherValueError("network_interface_address", value, invalidMatcherMessage) },
                         onPendingChange = { pendingDnsMatchers["network_interface_address"] = it },
                     )
@@ -1290,7 +1115,7 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("wifi_ssid"),
                         values = current.wifiSsid,
-                        onChange = { draft = current.copy(wifiSsid = it) },
+                        onChange = { onEditorChange(current.copy(wifiSsid = it)) },
                     )
                 }
                 item(key = "wifi-bssid") {
@@ -1298,13 +1123,12 @@ internal fun RouteRuleEditorScaffold(
                         key = current.id,
                         title = routeRuleMatcherLabel("wifi_bssid"),
                         values = current.wifiBssid,
-                        onChange = { draft = current.copy(wifiBssid = it) },
+                        onChange = { onEditorChange(current.copy(wifiBssid = it)) },
                     )
                 }
                 }
             }
         }
-    }
     }
 
     WarningConfirmDialog(
@@ -1321,13 +1145,65 @@ internal fun RouteRuleEditorScaffold(
         onConfirm = {
             val childId = pendingChildDelete?.id
             if (childId != null) {
-                draft = draft?.copy(
-                    logicalRules = draft?.logicalRules.orEmpty().filterNot { child ->
-                        child.id == childId
-                    },
+                onEditorChange(
+                    current.copy(logicalRules = current.logicalRules.filterNot { it.id == childId }),
                 )
             }
             pendingChildDelete = null
+        },
+    )
+}
+
+@Composable
+private fun RouteResolveFields(
+    appState: AppState,
+    options: SingBoxRouteResolveOptions,
+    onChange: (SingBoxRouteResolveOptions) -> Unit,
+) {
+    val default = RuleEditorChoice("", stringResource(R.string.common_default))
+    val unavailable = stringResource(R.string.common_unavailable)
+    RuleEditorChoiceCard(
+        title = stringResource(R.string.settings_dns_domain_resolver),
+        summary = stringResource(R.string.routing_resolve_summary),
+        choices = listOf(default) + appState.dnsServers.map { server ->
+            RuleEditorChoice(server.tag, server.remarks.ifBlank { dnsServerTypeLabel(server.type) })
+        },
+        selectedValue = options.server,
+        onSelected = { onChange(options.copy(server = it)) },
+        missingLabel = { unavailable },
+    )
+    RuleEditorChoiceCard(
+        title = stringResource(R.string.routing_resolve_strategy),
+        summary = "",
+        choices = listOf(default) + listOf(
+            "prefer_ipv4" to R.string.routing_resolve_prefer_ipv4,
+            "prefer_ipv6" to R.string.routing_resolve_prefer_ipv6,
+            "ipv4_only" to R.string.routing_resolve_ipv4_only,
+            "ipv6_only" to R.string.routing_resolve_ipv6_only,
+        ).map { [value, label] ->
+            RuleEditorChoice(value, singBoxOptionLabel(stringResource(label), value))
+        },
+        selectedValue = options.strategy,
+        onSelected = { onChange(options.copy(strategy = it)) },
+    )
+    RuleEditorSwitchCard(
+        title = singBoxOptionLabel(stringResource(R.string.routing_resolve_route_only), "route_only"),
+        checked = options.routeOnly,
+        onCheckedChange = { onChange(options.copy(routeOnly = it)) },
+    )
+    RuleEditorSwitchCard(
+        title = stringResource(R.string.settings_dns_disable_cache),
+        checked = options.disableCache,
+        onCheckedChange = { onChange(options.copy(disableCache = it)) },
+    )
+    RuleEditorTextField(
+        value = options.timeout,
+        onValueChange = { onChange(options.copy(timeout = it)) },
+        label = stringResource(R.string.settings_dns_rule_timeout),
+        errorText = if (!options.hasValidTimeout()) {
+            stringResource(R.string.settings_dns_duration_invalid)
+        } else {
+            null
         },
     )
 }
@@ -1387,7 +1263,6 @@ private fun RouteStringList(
         values = values,
         description = description,
         onValuesChange = onChange,
-        emptyText = stringResource(R.string.routing_list_empty),
         validateInput = validate,
         onPendingChange = onPendingChange,
         horizontalPadding = 0.dp,
@@ -1459,7 +1334,7 @@ private fun routeRuleMatchValueLabel(
     "rule_set",
     "preferred_by",
     -> app.visibleManagedReference(value, referenceLabels, unavailableLabel)
-    "protocol" -> singBoxProtocolChoices().toMap()[value] ?: value
+    "protocol" -> singBoxOptionLabel(singBoxProtocolLabel(value), value)
     "ip_version" -> singBoxOptionLabel(
         stringResource(
             if (value == "4") R.string.common_ipv4 else R.string.common_ipv6,

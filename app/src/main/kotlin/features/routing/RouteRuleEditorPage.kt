@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -28,11 +29,9 @@ import app.managedRuleSetChoices
 import app.nextAvailableRouteRuleId
 import app.navigation.Route
 import engine.singbox.config.APP_GLOBAL_SELECTOR
-import features.logs.FailureLogContext
-import features.logs.reportFailure
+import engine.singbox.config.withoutInactiveFields
 import features.resources.runtime.singBoxRuleSetFiles
-import features.singbox.validateAndCommitSingBoxConfiguration
-import kotlinx.coroutines.CancellationException
+import features.singbox.tryCommitRuleConfiguration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -41,6 +40,11 @@ import ui.components.EditorPagePane
 import ui.components.managedInboundChoices
 import ui.layout.EditorListItem
 import java.util.UUID
+
+private val RouteRuleSaver = Saver<SingBoxRouteRuleState, String>(
+    save = { Json.encodeToString(SingBoxRouteRuleState.serializer(), it) },
+    restore = { Json.decodeFromString(SingBoxRouteRuleState.serializer(), it) },
+)
 
 @Composable
 internal fun RouteRuleEditorPage(
@@ -60,15 +64,14 @@ internal fun RouteRuleEditorPage(
     val focusManager = LocalFocusManager.current
     var activeRuleId by rememberSaveable(ruleId) { mutableIntStateOf(ruleId) }
     val stored = appState.routeRules.firstOrNull { rule -> rule.id == activeRuleId }
-    val initial = initialDraft ?: stored ?: SingBoxRouteRuleState(
+    val initial = (initialDraft ?: stored ?: SingBoxRouteRuleState(
         id = appState.nextAvailableRouteRuleId(),
         outbound = APP_GLOBAL_SELECTOR,
-    )
-    var editorRuleJson by rememberSaveable(activeRuleId, initialDraft, resultKey) {
-        mutableStateOf(encodeRouteRule(initial))
+    )).withoutInactiveFields()
+    var editorRule by rememberSaveable(activeRuleId, initialDraft, resultKey, stateSaver = RouteRuleSaver) {
+        mutableStateOf(initial)
     }
     val editorSessionId = rememberSaveable { UUID.randomUUID().toString() }
-    val editorRule = remember(editorRuleJson) { decodeRouteRule(editorRuleJson) }
     var childSession by rememberSaveable { mutableIntStateOf(0) }
     var childResultKey by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember(activeRuleId, resultKey) { mutableStateOf(false) }
@@ -95,20 +98,14 @@ internal fun RouteRuleEditorPage(
             return@LaunchedEffect
         }
         val saved = navigator.observeResult<SingBoxRouteRuleState>(key).first()
-        editorRuleJson = encodeRouteRule(
-            decodeRouteRule(editorRuleJson).withSavedLogicalRule(saved),
-        )
+        editorRule = editorRule.withSavedLogicalRule(saved)
         navigator.clearResult(key)
         childResultKey = null
     }
 
-    fun editChild(
-        parent: SingBoxRouteRuleState,
-        child: SingBoxRouteRuleState,
-    ) {
-        editorRuleJson = encodeRouteRule(parent)
+    fun editChild(child: SingBoxRouteRuleState) {
         childSession += 1
-        val key = "route-rule:$editorSessionId:${parent.id}:child:${child.id}:$childSession"
+        val key = "route-rule:$editorSessionId:${editorRule.id}:child:${child.id}:$childSession"
         childResultKey = key
         navigator.navigateForResult(
             Route.RouteRuleEdit(
@@ -141,24 +138,15 @@ internal fun RouteRuleEditorPage(
         saving = true
         scope.launch {
             try {
-                val committed = validateAndCommitSingBoxConfiguration(
+                val committed = tryCommitRuleConfiguration(
                     context, baseState, candidateState, updateAppState,
+                    operation = "save_route_rule",
                 )
                 if (committed) {
                     navigator.pop()
                 } else {
                     tipNotifier.show(saveFailedMessage)
                 }
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                reportFailure(
-                    context = FailureLogContext(
-                        operation = "save_route_rule",
-                        stage = "validate",
-                    ),
-                    error = error,
-                )
-                tipNotifier.show(saveFailedMessage)
             } finally {
                 saving = false
             }
@@ -169,7 +157,8 @@ internal fun RouteRuleEditorPage(
     RouteRuleEditorScaffold(
         outerPadding = padding,
         isWideScreen = isWideScreen,
-        rule = editorRule,
+        current = editorRule,
+        onEditorChange = { editorRule = it },
         outboundChoices = outboundChoices,
         inboundChoices = inboundChoices,
         ruleSetChoices = ruleSetChoices,
@@ -179,7 +168,7 @@ internal fun RouteRuleEditorPage(
         onEditChild = ::editChild,
         nested = nested,
         editorPane = if (nested) null else EditorPagePane(
-            title = stringResource(R.string.routing_title),
+            title = stringResource(R.string.settings_routing_management),
             entries = appState.routeRules.mapIndexed { index, rule ->
                 EditorListItem(rule.id, rule.remarks.ifBlank { "$unnamedRule ${index + 1}" })
             },
@@ -194,9 +183,3 @@ internal fun RouteRuleEditorPage(
         ),
     )
 }
-
-private fun encodeRouteRule(rule: SingBoxRouteRuleState): String =
-    Json.encodeToString(SingBoxRouteRuleState.serializer(), rule)
-
-private fun decodeRouteRule(encoded: String): SingBoxRouteRuleState =
-    Json.decodeFromString(SingBoxRouteRuleState.serializer(), encoded)
