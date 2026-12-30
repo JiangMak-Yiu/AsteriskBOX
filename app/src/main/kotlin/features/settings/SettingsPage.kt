@@ -461,6 +461,7 @@ private fun SettingsContent(
                     enableLocalDns = appState.enableLocalDns,
                     enableTrafficStatsNotification = appState.enableTrafficStatsNotification,
                     enableVpnPrivateAddressBypass = appState.enableVpnPrivateAddressBypass,
+                    enableVpnAppBypass = appState.enableVpnAppBypass,
                     enableVpnAppendHttpProxy = appState.enableVpnAppendHttpProxy,
                     enableVpnHevTun = appState.enableVpnHevTun,
                     enableAutoConnect = appState.enableAutoConnect,
@@ -471,7 +472,7 @@ private fun SettingsContent(
                     enableRootEbpfPrivateAddressBypass = appState.enableRootEbpfPrivateAddressBypass,
                     tunBypassRuleSetsSummary = tunBypassRuleSetsSummary,
                     enableIpv6 = appState.enableIpv6,
-                    enableRootDeepSleep = appState.enableRootDeepSleep,
+                    enableRootSleepSupport = appState.enableRootSleepSupport,
                     enableRootFakeIcmp = appState.enableRootFakeIcmp,
                     enableRootIpv6Disabler = appState.enableRootIpv6Disabler,
                     externalInterfacesSummary = externalInterfacesSummary,
@@ -489,6 +490,9 @@ private fun SettingsContent(
                     },
                     onEnableVpnPrivateAddressBypassChange = { enabled ->
                         updateAppState { state -> state.copy(enableVpnPrivateAddressBypass = enabled) }
+                    },
+                    onEnableVpnAppBypassChange = { enabled ->
+                        updateAppState { state -> state.copy(enableVpnAppBypass = enabled) }
                     },
                     onEnableVpnAppendHttpProxyChange = { enabled ->
                         updateAppState { state -> state.copy(enableVpnAppendHttpProxy = enabled) }
@@ -586,8 +590,8 @@ private fun SettingsContent(
                     onOpenTunBypassRuleSets = {
                         sheetState.openTunBypassRuleSets(appState)
                     },
-                    onEnableRootDeepSleepChange = { enabled ->
-                        updateAppState { state -> state.copy(enableRootDeepSleep = enabled) }
+                    onEnableRootSleepSupportChange = { enabled ->
+                        updateAppState { state -> state.copy(enableRootSleepSupport = enabled) }
                     },
                     onEnableRootFakeIcmpChange = { enabled ->
                         updateAppState { state -> state.copy(enableRootFakeIcmp = enabled) }

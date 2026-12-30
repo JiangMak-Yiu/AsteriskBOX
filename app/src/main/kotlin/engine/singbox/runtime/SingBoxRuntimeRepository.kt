@@ -28,7 +28,6 @@ import features.settings.isValidConnectionTestUrl
 import features.logs.AndroidAppLogger
 import features.logs.SingBoxDelayTestInterruption
 import features.resources.runtime.singBoxResourceFilesDir
-import features.resources.runtime.singBoxResourceFilePaths
 import features.resources.runtime.skipsBundledCoreConfigCheck
 import features.tailscale.TailscaleManager
 import io.nekohasekai.libbox.StatusMessage
@@ -586,7 +585,7 @@ internal class SingBoxRuntimeRepository(
     }
 
     suspend fun proxyEntryHosts(node: String): List<String> = withContext(Dispatchers.IO) {
-        val file = File(appContext.singBoxResourceFilePaths().dataDir, "config.json")
+        val file = File(appContext.singBoxResourceFilesDir(), "config.json")
         val config = parseSingBoxJson(file.readText())
         val outbound = sequenceOf("outbounds", "endpoints")
             .flatMap { (config[it] as? JsonArray).orEmpty().asSequence() }

@@ -12,7 +12,7 @@ import app.modes.RunModeVpnService
 import features.enhancement.EnhancementModulePreference
 import app.modes.supportsAppListEnhancement
 import app.modes.isRootRunMode
-import app.modes.supportsRootDeepSleep
+import app.modes.isRootSleepSupportAvailable
 import app.modes.supportsRootEbpfMatcher
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -354,6 +354,7 @@ internal fun SettingsProxyModeSections(
     enableLocalDns: Boolean,
     enableTrafficStatsNotification: Boolean,
     enableVpnPrivateAddressBypass: Boolean,
+    enableVpnAppBypass: Boolean,
     enableVpnAppendHttpProxy: Boolean,
     enableVpnHevTun: Boolean,
     enableAutoConnect: Boolean,
@@ -364,7 +365,7 @@ internal fun SettingsProxyModeSections(
     enableRootEbpfPrivateAddressBypass: Boolean,
     tunBypassRuleSetsSummary: String,
     enableIpv6: Boolean,
-    enableRootDeepSleep: Boolean,
+    enableRootSleepSupport: Boolean,
     enableRootFakeIcmp: Boolean,
     enableRootIpv6Disabler: Boolean,
     externalInterfacesSummary: String,
@@ -375,6 +376,7 @@ internal fun SettingsProxyModeSections(
     onEbpfLocalDnsModeChange: (String) -> Unit,
     onEnableTrafficStatsNotificationChange: (Boolean) -> Unit,
     onEnableVpnPrivateAddressBypassChange: (Boolean) -> Unit,
+    onEnableVpnAppBypassChange: (Boolean) -> Unit,
     onEnableVpnAppendHttpProxyChange: (Boolean) -> Unit,
     onEnableVpnHevTunChange: (Boolean) -> Unit,
     onEnableAutoConnectChange: (Boolean) -> Unit,
@@ -384,7 +386,7 @@ internal fun SettingsProxyModeSections(
     onEnableRootEbpfDirectCidrBypassChange: (Boolean) -> Unit,
     onEnableRootEbpfPrivateAddressBypassChange: (Boolean) -> Unit,
     onOpenTunBypassRuleSets: () -> Unit,
-    onEnableRootDeepSleepChange: (Boolean) -> Unit,
+    onEnableRootSleepSupportChange: (Boolean) -> Unit,
     onEnableRootFakeIcmpChange: (Boolean) -> Unit,
     onEnableRootIpv6DisablerChange: (Boolean) -> Unit,
     onOpenExternalInterfaces: () -> Unit,
@@ -432,6 +434,14 @@ internal fun SettingsProxyModeSections(
                     onCheckedChange = onEnableVpnPrivateAddressBypassChange,
                     icon = Icons.Rounded.Route,
                     accent = IconAccent.MaskGreen,
+                )
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_vpn_allow_bypass),
+                    summary = stringResource(R.string.settings_vpn_allow_bypass_summary),
+                    checked = enableVpnAppBypass,
+                    onCheckedChange = onEnableVpnAppBypassChange,
+                    icon = Icons.Rounded.SwapHoriz,
+                    accent = IconAccent.MaskBlue,
                 )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     SettingsSwitchRow(
@@ -500,14 +510,14 @@ internal fun SettingsProxyModeSections(
                     onClick = onOpenServiceControl,
                     accent = IconAccent.MaskPink,
                 )
-                if (runMode.supportsRootDeepSleep()) {
+                if (runMode.isRootSleepSupportAvailable()) {
                     SettingsSwitchRow(
-                        title = stringResource(R.string.settings_root_deep_sleep),
+                        title = stringResource(R.string.settings_root_sleep_support),
                         icon = Icons.Rounded.Bedtime,
                         accent = IconAccent.MaskGreen,
-                        summary = stringResource(R.string.settings_root_deep_sleep_summary),
-                        checked = enableRootDeepSleep,
-                        onCheckedChange = onEnableRootDeepSleepChange,
+                        summary = stringResource(R.string.settings_root_sleep_support_summary),
+                        checked = enableRootSleepSupport,
+                        onCheckedChange = onEnableRootSleepSupportChange,
                     )
                 }
                 SettingsSwitchRow(
