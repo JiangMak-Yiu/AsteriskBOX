@@ -9,7 +9,6 @@ import app.modes.OutboundListLayoutMultiple
 import app.modes.OutboundListLayoutSingle
 import app.modes.OutboundListLayoutUltraCompact
 
-internal const val OutboundListBaseBottomExtraDp = 12
 internal const val OutboundGridSpacingDp = 10
 
 internal fun resolveOutboundListColumns(

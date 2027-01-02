@@ -1373,32 +1373,12 @@ private fun SingBoxProxyOptionsMenu(
                     )
                     HorizontalDivider()
                     listOf(
-                        Triple(
-                            SingBoxProxyLayoutAuto,
-                            R.string.outbound_option_layout_auto,
-                            Icons.Rounded.AutoAwesome,
-                        ),
-                        Triple(
-                            SingBoxProxyLayoutSingle,
-                            R.string.outbound_option_layout_single,
-                            Icons.Rounded.ViewAgenda,
-                        ),
-                        Triple(
-                            SingBoxProxyLayoutDouble,
-                            R.string.outbound_option_layout_double,
-                            Icons.Rounded.ViewColumn,
-                        ),
-                        Triple(
-                            SingBoxProxyLayoutMultiple,
-                            R.string.outbound_option_layout_multiple,
-                            Icons.Rounded.GridView,
-                        ),
-                        Triple(
-                            SingBoxProxyLayoutUltraCompact,
-                            R.string.sing_box_proxies_option_layout_ultracompact,
-                            Icons.Rounded.ViewAgenda,
-                        ),
-                    ).forEach { [value, label, _] ->
+                        SingBoxProxyLayoutAuto to R.string.outbound_option_layout_auto,
+                        SingBoxProxyLayoutSingle to R.string.outbound_option_layout_single,
+                        SingBoxProxyLayoutDouble to R.string.outbound_option_layout_double,
+                        SingBoxProxyLayoutMultiple to R.string.outbound_option_layout_multiple,
+                        SingBoxProxyLayoutUltraCompact to R.string.sing_box_proxies_option_layout_ultracompact,
+                    ).forEach { [value, label] ->
                         AsteriskDropdownMenuItem(
                             text = stringResource(label),
                             selected = layout == value,
@@ -1418,22 +1398,10 @@ private fun SingBoxProxyOptionsMenu(
                     )
                     HorizontalDivider()
                     listOf(
-                        Triple(
-                            SingBoxProxySortDefault,
-                            R.string.common_default,
-                            Icons.AutoMirrored.Rounded.Sort,
-                        ),
-                        Triple(
-                            SingBoxProxySortName,
-                            R.string.sing_box_proxies_option_sort_name,
-                            Icons.Rounded.SortByAlpha,
-                        ),
-                        Triple(
-                            SingBoxProxySortDelay,
-                            R.string.sing_box_proxies_option_sort_delay,
-                            Icons.Rounded.Speed,
-                        ),
-                    ).forEach { [value, label, _] ->
+                        SingBoxProxySortDefault to R.string.common_default,
+                        SingBoxProxySortName to R.string.sing_box_proxies_option_sort_name,
+                        SingBoxProxySortDelay to R.string.sing_box_proxies_option_sort_delay,
+                    ).forEach { [value, label] ->
                         AsteriskDropdownMenuItem(
                             text = stringResource(label),
                             selected = sort == value,

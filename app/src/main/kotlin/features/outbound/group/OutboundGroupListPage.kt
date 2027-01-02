@@ -87,6 +87,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import ui.clipboard.setPlainText
+import ui.components.AsteriskBackButton
 import ui.components.AsteriskConfigApplyBanner
 import ui.components.AsteriskScaffold
 import ui.components.AsteriskTopAppBar
@@ -627,7 +628,7 @@ internal fun OutboundGroupListPage(
                     OutboundCommandResult.GroupsReordered,
                     OutboundCommandResult.ImportPersisted,
                     OutboundCommandResult.Reordered,
-                    is OutboundCommandResult.Saved,
+                    OutboundCommandResult.Saved,
                     -> error("Unexpected outbound group save result: $result")
                 }
             } finally {
@@ -774,14 +775,9 @@ internal fun OutboundGroupListPage(
                 },
                 navigationIcon = {
                     onBack?.let { navigateBack ->
-                        IconButton(onClick = {
+                        AsteriskBackButton(onClick = {
                             if (showInlineEditor) dismissGroupEditor() else navigateBack()
-                        }) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                stringResource(R.string.common_back),
-                            )
-                        }
+                        })
                     }
                 },
                 actions = {
@@ -955,7 +951,7 @@ internal fun OutboundGroupListPage(
                                                     OutboundCommandResult.GroupsReordered,
                                                     OutboundCommandResult.ImportPersisted,
                                                     OutboundCommandResult.Reordered,
-                                                    is OutboundCommandResult.Saved,
+                                                    OutboundCommandResult.Saved,
                                                     is OutboundCommandResult.GroupSaved,
                                                     -> error("Unexpected outbound group enable result: $result")
                                                 }
@@ -1104,7 +1100,7 @@ internal fun OutboundGroupListPage(
                         OutboundCommandResult.GroupsReordered,
                         OutboundCommandResult.ImportPersisted,
                         OutboundCommandResult.Reordered,
-                        is OutboundCommandResult.Saved,
+                        OutboundCommandResult.Saved,
                         is OutboundCommandResult.GroupSaved,
                         -> error("Unexpected outbound group delete result: $result")
                     }

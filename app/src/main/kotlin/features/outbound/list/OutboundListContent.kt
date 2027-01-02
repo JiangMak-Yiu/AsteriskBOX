@@ -42,7 +42,6 @@ import ui.icons.AsteriskIcons as Icons
 internal fun OutboundPage(
     preview: ReorderPreview<OutboundListItem>,
     contentPadding: PaddingValues,
-    dragScrollThresholdBottomPadding: androidx.compose.ui.unit.Dp,
     hasQuery: Boolean,
     columns: Int,
     ultraCompact: Boolean = false,
@@ -61,10 +60,7 @@ internal fun OutboundPage(
     }
     val reorderableState = rememberReorderableLazyGridState(
         lazyGridState = gridState,
-        scrollThresholdPadding = verticalReorderScrollThresholdPadding(
-            contentPadding = contentPadding,
-            bottomPadding = dragScrollThresholdBottomPadding,
-        ),
+        scrollThresholdPadding = verticalReorderScrollThresholdPadding(contentPadding),
     ) { from, to -> preview.onMove(from.index, to.index) }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),

@@ -231,32 +231,12 @@ internal fun OutboundOptionsMenu(
                             )
                             HorizontalDivider()
                             listOf(
-                                Triple(
-                                    OutboundListLayoutAuto,
-                                    R.string.outbound_option_layout_auto,
-                                    Icons.Rounded.AutoAwesome,
-                                ),
-                                Triple(
-                                    OutboundListLayoutSingle,
-                                    R.string.outbound_option_layout_single,
-                                    Icons.Rounded.ViewAgenda,
-                                ),
-                                Triple(
-                                    OutboundListLayoutDouble,
-                                    R.string.outbound_option_layout_double,
-                                    Icons.Rounded.ViewColumn,
-                                ),
-                                Triple(
-                                    OutboundListLayoutMultiple,
-                                    R.string.outbound_option_layout_multiple,
-                                    Icons.Rounded.GridView,
-                                ),
-                                Triple(
-                                    OutboundListLayoutUltraCompact,
-                                    R.string.outbound_option_layout_ultracompact,
-                                    Icons.Rounded.ViewAgenda,
-                                ),
-                            ).forEach { [value, label, _] ->
+                                OutboundListLayoutAuto to R.string.outbound_option_layout_auto,
+                                OutboundListLayoutSingle to R.string.outbound_option_layout_single,
+                                OutboundListLayoutDouble to R.string.outbound_option_layout_double,
+                                OutboundListLayoutMultiple to R.string.outbound_option_layout_multiple,
+                                OutboundListLayoutUltraCompact to R.string.outbound_option_layout_ultracompact,
+                            ).forEach { [value, label] ->
                                 AsteriskDropdownMenuItem(
                                     text = stringResource(label),
                                     selected = layout == value,
@@ -278,27 +258,11 @@ internal fun OutboundOptionsMenu(
                             )
                             HorizontalDivider()
                             listOf(
-                                Triple(
-                                    OutboundListSortDefault,
-                                    R.string.outbound_sort_original,
-                                    Icons.AutoMirrored.Rounded.Sort,
-                                ),
-                                Triple(
-                                    OutboundListSortName,
-                                    R.string.common_remarks,
-                                    Icons.Rounded.SortByAlpha,
-                                ),
-                                Triple(
-                                    OutboundListSortLatency,
-                                    R.string.outbound_sort_latency,
-                                    Icons.Rounded.Speed,
-                                ),
-                                Triple(
-                                    OutboundListSortType,
-                                    R.string.outbound_sort_type,
-                                    Icons.Rounded.Tune,
-                                ),
-                            ).forEach { [value, label, _] ->
+                                OutboundListSortDefault to R.string.outbound_sort_original,
+                                OutboundListSortName to R.string.common_remarks,
+                                OutboundListSortLatency to R.string.outbound_sort_latency,
+                                OutboundListSortType to R.string.outbound_sort_type,
+                            ).forEach { [value, label] ->
                                 AsteriskDropdownMenuItem(
                                     text = stringResource(label),
                                     selected = sort == value,
